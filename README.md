@@ -24,8 +24,8 @@ A multi-app repository (`uv` workspace) housing desktop utilities for managing a
 
 | Application | Version | Description | Run from Root | Documentation | Changelog |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Local iTunes Tools** (`local-itunes-tools`) | `0.1.0` | Reads track groupings from Apple Music / iTunes, splits tracks into `n` temporary playlists (`{prefix}-{number}`) inside a playlist folder, supports incremental newly-added-only runs, tracks past runs for appending, and includes the CompanyB logo and About page. | `make run-local-itunes-tools` (or `make run APP=local-itunes-tools`) | [README](apps/local-itunes-tools/README.md) | [CHANGELOG](apps/local-itunes-tools/CHANGELOG.md) |
-| **Music Video Generator** (`music-video-gen`) | `0.1.0` | Desktop application for creating music videos from generated audio tracks; selects a local audio track and displays its length in minutes and seconds alongside track metadata, with the CompanyB logo and About page. | `make run-music-video-gen` (or `make run APP=music-video-gen`) | [README](apps/music-video-gen/README.md) | [CHANGELOG](apps/music-video-gen/CHANGELOG.md) |
+| **Local iTunes Tools** (`local-itunes-tools`) | `0.1.0` (`Animal Logic`) | Reads track groupings from Apple Music / iTunes, splits tracks into `n` temporary playlists (`{prefix}-{number}`) inside a playlist folder, supports incremental newly-added-only runs, tracks past runs for appending, and includes the CompanyB logo and About page. | `make run-local-itunes-tools` (or `make run APP=local-itunes-tools`) | [README](apps/local-itunes-tools/README.md) | [CHANGELOG](apps/local-itunes-tools/CHANGELOG.md) |
+| **Music Video Generator** (`music-video-gen`) | `0.1.0` (`Αθήνα`) | Desktop application for creating music videos from generated audio tracks; selects a local audio track and displays its length in minutes and seconds alongside track metadata, with the CompanyB logo and About page. | `make run-music-video-gen` (or `make run APP=music-video-gen`) | [README](apps/music-video-gen/README.md) | [CHANGELOG](apps/music-video-gen/CHANGELOG.md) |
 
 ## Shared Packages & Branding
 
