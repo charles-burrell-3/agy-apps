@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+if command -v uv >/dev/null 2>&1; then
+    UV="$(command -v uv)"
+elif [[ -x "$HOME/.local/bin/uv" ]]; then
+    UV="$HOME/.local/bin/uv"
+elif [[ -x "/opt/homebrew/bin/uv" ]]; then
+    UV="/opt/homebrew/bin/uv"
+else
+    echo "ERROR: 'uv' was not found in PATH, ~/.local/bin/uv, or /opt/homebrew/bin/uv." >&2
+    exit 1
+fi
+
+echo "==> Running ruff lint & format checks"
+"$UV" run ruff check .
+"$UV" run ruff format --check .
+
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
+
+for dir in common apps/*; do
+    if [[ -d "$dir/tests" ]]; then
+        echo "==> Testing $dir"
+        (
+            cd "$dir"
+            "$UV" run --project "$REPO_ROOT" pytest \
+                --cov=src \
+                --cov-report=term-missing \
+                --cov-fail-under=80
+        )
+    fi
+done
+
+echo "==> Pre-commit checks passed"
