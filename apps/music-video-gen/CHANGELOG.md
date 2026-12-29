@@ -8,6 +8,8 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-29 (Αθήνα)
+
 ### Added
 - Initial `music-video-gen` desktop application built with Python and PySide6 in `apps/music-video-gen/`.
 - Local audio track selection via native file picker dialog or drag-and-drop, displaying track length in minutes and seconds (`M:SS` and human-readable `X minutes, Y seconds`) along with file metadata (format, data format, file size, and path).

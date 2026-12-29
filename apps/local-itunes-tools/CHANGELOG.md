@@ -8,6 +8,8 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-29 (Animal Logic)
+
 ### Changed
 - Renamed application, directory, package, and module from `grouping-playlists` (`agy_playlist_gen`) to `local-itunes-tools` (`local_itunes_tools`) in `apps/local-itunes-tools/`.
 - Moved into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) as an independently versioned workspace package with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`.

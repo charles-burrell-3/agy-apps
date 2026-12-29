@@ -13,23 +13,35 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 ## [Unreleased]
 
 ### Changed
-- **[local-itunes-tools]** Renamed application, directory, package, and Python module from `grouping-playlists` (`agy_playlist_gen`) to `local-itunes-tools` (`local_itunes_tools`) in `apps/local-itunes-tools/`, updating all internal and workspace root references (`Makefile`, `README.md`, `CHANGELOG.md`, `AGENTS.md`).
 - **[workspace]** Renamed top-level workspace directory and workspace project to `agy-cb3`.
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
 - **[workspace]** Added `.githooks/pre-push` git hook (configured via `core.hooksPath` and `make update`) that blocks pushing branches not matching `^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+$`.
-- **[music-video-gen]** Added new `music-video-gen` desktop application in `apps/music-video-gen/` (with CompanyB logo, About dialog, independent versioning, `CHANGELOG.md`, and `version-names.txt`) allowing users to select a local audio track (via file dialog or drag-and-drop) and view its length in minutes and seconds along with file metadata.
 - **[workspace]** Added `run-music-video-gen` target in root `Makefile` and registered `music-video-gen` in root `README.md`.
 - **[workspace]** Established independent versioning, per-package `CHANGELOG.md` files, per-package `version-names.txt` release name pools (removing names as used), and `{app-name}-{version}-{name}` (kebab-case name) git tagging for `common` (`cb3-common`) and every app under `apps/`, while continuing to record all changes and releases in this master `CHANGELOG.md`.
 - **[common]** Created shared `common` (`cb3-common`) workspace package providing the **CompanyB** logo (`common/logo.png`), MIT license (`common/LICENSE`), standardized `AboutDialog` + `install_about_menu`, and dedicated [common/CHANGELOG.md](common/CHANGELOG.md).
-- **[local-itunes-tools]** Integrated the **CompanyB** logo and **About** page (app details, version, developer, and license) and added dedicated [apps/local-itunes-tools/CHANGELOG.md](apps/local-itunes-tools/CHANGELOG.md).
 - **[workspace]** Added MIT `LICENSE` at the repository root and GitHub badges across root and child READMEs.
+- **[workspace]** Comprehensive `pytest` unit test suites with >= 80% coverage enforcement per package, `ruff` linting, and `Makefile` workflow.
+
+## [music-video-gen-v0.1.0-αθήνα] - 2026-12-29 (Αθήνα)
+
+### Added
+- **[music-video-gen]** Initial `music-video-gen` desktop application built with Python and PySide6 in `apps/music-video-gen/` (with CompanyB logo, About dialog, independent versioning, `CHANGELOG.md`, and `version-names.txt`).
+- **[music-video-gen]** Local audio track selection via native file picker dialog or drag-and-drop, displaying track length in minutes and seconds (`M:SS` and human-readable `X minutes, Y seconds`) along with file metadata (format, data format, file size, and path).
+- **[music-video-gen]** Audio duration inspection backed by macOS `afinfo` with `ffprobe` and standard-library `wave` fallbacks.
+
+## [local-itunes-tools-v0.1.0-animal-logic] - 2026-12-29 (Animal Logic)
+
+### Changed
+- **[local-itunes-tools]** Renamed application, directory, package, and Python module from `grouping-playlists` (`agy_playlist_gen`) to `local-itunes-tools` (`local_itunes_tools`) in `apps/local-itunes-tools/`, updating all internal and workspace root references (`Makefile`, `README.md`, `CHANGELOG.md`, `AGENTS.md`).
+
+### Added
+- **[local-itunes-tools]** Integrated the **CompanyB** logo and **About** page (app details, version, developer, and license) and added dedicated [apps/local-itunes-tools/CHANGELOG.md](apps/local-itunes-tools/CHANGELOG.md).
 - **[local-itunes-tools]** Initial desktop application built with Python and PySide6 to fetch groupings from macOS Apple Music / iTunes.
 - **[local-itunes-tools]** Even track distribution across `n` temporary playlists named `{prefix}-{number}` inside a configurable playlist folder.
 - **[local-itunes-tools]** Configurable shuffle/library-order distribution, zero-padding, and existing folder behavior.
 - **[local-itunes-tools]** Persistent per-grouping track history (`Only use newly added songs` option and `Reset History` control) so updated groupings can generate playlists solely from newly added tracks.
 - **[local-itunes-tools]** Past playlist run history associated with each grouping (tracking folder, prefix, playlists, tracks, date/time generated, and date/time updated) with the ability to append new playlists directly to a previously generated playlist folder using continued `{prefix}-{number}` numbering.
 - **[local-itunes-tools]** Live playlist preview, background AppleScript execution, and progress tracking.
-- **[workspace]** Comprehensive `pytest` unit test suites with >= 80% coverage enforcement per package, `ruff` linting, and `Makefile` workflow.
