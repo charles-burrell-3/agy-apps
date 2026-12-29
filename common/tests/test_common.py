@@ -1,0 +1,168 @@
+"""Unit tests for shared CompanyB branding, assets, and About dialog."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from pathlib import Path
+from unittest.mock import MagicMock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+from PySide6.QtWidgets import QApplication, QMainWindow
+
+import cb3_common
+import cb3_common.assets
+from cb3_common import (
+    COMPANY_NAME,
+    AboutDialog,
+    AppMetadata,
+    CompanyBLogoLabel,
+    apply_company_icon,
+    get_license_path,
+    get_logo_path,
+    install_about_menu,
+    load_company_logo_icon,
+    load_company_logo_pixmap,
+    load_license_text,
+)
+
+
+@pytest.fixture(scope="session")
+def qapp() -> QApplication:
+    existing = QApplication.instance()
+    if isinstance(existing, QApplication):
+        return existing
+    return QApplication([])
+
+
+def test_app_metadata_developer_display() -> None:
+    with_email = AppMetadata(
+        name="Demo App",
+        version="1.2.3",
+        description="A demo utility.",
+        developer="Charles Burrell",
+        email="deltafront@gmail.com",
+        license_type="MIT License",
+    )
+    assert with_email.company == COMPANY_NAME
+    assert with_email.developer_display == "Charles Burrell (deltafront@gmail.com)"
+
+    without_email = AppMetadata(
+        name="Demo App",
+        version="1.2.3",
+        description="A demo utility.",
+        developer="Charles Burrell",
+        email="",
+    )
+    assert without_email.developer_display == "Charles Burrell"
+
+
+def test_shared_logo_and_license_assets_resolve() -> None:
+    logo = get_logo_path()
+    assert logo is not None
+    assert logo.name == "logo.png"
+    assert logo.is_file()
+
+    license_path = get_license_path()
+    assert license_path is not None
+    assert license_path.is_file()
+
+    license_text = load_license_text()
+    assert "MIT License" in license_text
+    assert "Charles Burrell" in license_text
+
+
+def test_asset_helpers_handle_missing_files(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    missing = tmp_path / "does_not_exist"
+    monkeypatch.setattr(cb3_common.assets, "_candidate_logo_paths", lambda: (missing,))
+    monkeypatch.setattr(cb3_common.assets, "_candidate_license_paths", lambda: (missing,))
+
+    assert get_logo_path() is None
+    assert get_license_path() is None
+    assert load_license_text() == "License text unavailable."
+
+
+def test_logo_loaders_and_label(qapp: QApplication, tmp_path: Path) -> None:
+    pixmap = load_company_logo_pixmap(size=48)
+    assert not pixmap.isNull()
+    assert pixmap.width() <= 48
+    assert pixmap.height() <= 48
+
+    icon = load_company_logo_icon()
+    assert not icon.isNull()
+
+    label = CompanyBLogoLabel(size=40)
+    assert not label.pixmap().isNull()
+    assert label.width() == 40
+    assert label.height() == 40
+
+    window = QMainWindow()
+    assert apply_company_icon(window) is True
+    assert not window.windowIcon().isNull()
+
+    # Fallback paths when logo is missing or corrupt
+    missing = tmp_path / "missing.png"
+    assert load_company_logo_pixmap(logo_path=missing).isNull()
+    assert load_company_logo_icon(logo_path=missing).isNull()
+    assert apply_company_icon(window, logo_path=missing) is False
+
+    bad_file = tmp_path / "corrupt.png"
+    bad_file.write_bytes(b"not a png")
+    assert load_company_logo_pixmap(logo_path=bad_file).isNull()
+
+    fallback_label = CompanyBLogoLabel(size=32, logo_path=missing)
+    assert fallback_label.text() == "CB"
+    window.close()
+
+
+def test_about_dialog_and_menu_installation(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    meta = AppMetadata(
+        name="Sample Tool",
+        version="2.0.0",
+        description="Helpful CompanyB desktop app.",
+        developer="Charles Burrell",
+        email="deltafront@gmail.com",
+        license_type="MIT License",
+    )
+    dialog = AboutDialog(meta)
+    assert dialog.windowTitle() == "About Sample Tool"
+    assert dialog.app_name_label.text() == "Sample Tool"
+    assert dialog.company_label.text() == "CompanyB"
+    assert dialog.description_label.text() == "Helpful CompanyB desktop app."
+    assert dialog.version_value_label.text() == "2.0.0"
+    assert dialog.developer_value_label.text() == "Charles Burrell (deltafront@gmail.com)"
+    assert dialog.license_value_label.text() == "MIT License"
+    assert "MIT License" in dialog.license_text_edit.toPlainText()
+    assert not dialog.logo_label.pixmap().isNull()
+    dialog.close()
+
+    # Custom on_open callback
+    window = QMainWindow()
+    opened = MagicMock()
+    action = install_about_menu(window, meta, on_open=opened)
+    assert action.text() == "About Sample Tool"
+    action.trigger()
+    opened.assert_called_once()
+
+    # Default modal handler
+    exec_mock = MagicMock(return_value=0)
+    monkeypatch.setattr(AboutDialog, "exec", exec_mock)
+    default_action = install_about_menu(window, meta)
+    default_action.trigger()
+    exec_mock.assert_called_once()
+    window.close()
+
+
+def test_package_version_and_changelog_exist() -> None:
+    package_root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((package_root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert cb3_common.__version__ == pyproject["project"]["version"]
+    assert (package_root / "CHANGELOG.md").is_file()
+    assert (package_root / "version-names.txt").is_file()
+    assert (package_root.parent / "CHANGELOG.md").is_file()
