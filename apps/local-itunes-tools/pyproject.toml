@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "local-itunes-tools"
-version = "0.1.0"
+version = "0.2.0"
 description = "macOS desktop application to split iTunes / Apple Music groupings into temporary playlists inside a playlist folder."
 readme = "README.md"
 license = "MIT"

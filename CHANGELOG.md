@@ -18,9 +18,7 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
-- **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.1.0 (Animal Logic)`, `music-video-gen`: `0.1.0 (Αθήνα)`).
-- **[local-itunes-tools]** Expanded the **Playlist Settings** form and right-pane layout (`QScrollArea`, increased spacing, and larger minimum height) so controls and labels never compress.
-- **[local-itunes-tools]** Added a dedicated **Deduplicate Library** tab alongside **Grouping Playlists** to scan Apple Music / iTunes in 500-track chunks for duplicate tracks (configurable match criteria & keep strategies, Grouping column, per-track checkboxes, safety warnings, and batched removal), plus a tabbed **Help** dialog and populated **Help** menu.
+- **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.2.0 (Baby Mammoth)`, `music-video-gen`: `0.1.0 (Αθήνα)`).
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
 - **[workspace]** Added `.githooks/pre-push` git hook (configured via `core.hooksPath` and `make update`) that blocks pushing branches not matching `^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+$`.
 - **[workspace]** Added `run-music-video-gen` target in root `Makefile` and registered `music-video-gen` in root `README.md`.
@@ -28,6 +26,16 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 - **[common]** Created shared `common` (`cb3-common`) workspace package providing the **CompanyB** logo (`common/logo.png`), MIT license (`common/LICENSE`), standardized `AboutDialog` + `install_about_menu`, and dedicated [common/CHANGELOG.md](common/CHANGELOG.md).
 - **[workspace]** Added MIT `LICENSE` at the repository root and GitHub badges across root and child READMEs.
 - **[workspace]** Comprehensive `pytest` unit test suites with >= 80% coverage enforcement per package, `ruff` linting, and `Makefile` workflow.
+
+## [local-itunes-tools-v0.2.0-baby-mammoth] - 2026-12-29 (Baby Mammoth)
+
+### Added
+- **[local-itunes-tools]** Added a dedicated **Deduplicate Library** tab alongside **Grouping Playlists** to scan Apple Music / iTunes in 500-track chunks for duplicate tracks (configurable match criteria & keep strategies, Grouping column, per-track checkboxes, safety warnings, and batched removal).
+- **[local-itunes-tools]** Added a tabbed **Help** dialog (`Overview`, `Grouping Playlists`, `Deduplicate Library`), populated **Help** menu bar actions, and contextual **Help** buttons.
+
+### Changed
+- **[local-itunes-tools]** Expanded the **Playlist Settings** and **Selected Grouping** views (`QScrollArea`, increased spacing, non-wrapping selection readout, and larger minimum heights) so controls and text never compress.
+- **[local-itunes-tools]** Included the release version name (`0.2.0 (Baby Mammoth)`) in the **About** and **Help** dialogs.
 
 ## [music-video-gen-v0.1.0-αθήνα] - 2026-12-29 (Αθήνα)
 

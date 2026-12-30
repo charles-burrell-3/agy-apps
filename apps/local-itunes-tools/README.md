@@ -1,6 +1,6 @@
 # Local iTunes Tools
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Apple Music](https://img.shields.io/badge/Apple%20Music-Music.app%20%2F%20iTunes-FA243C?logo=applemusic&logoColor=white)](https://www.apple.com/apple-music/)
@@ -20,7 +20,7 @@ Charles Burrell
 deltafront@gmail.com
 
 ## Version
-`v0.1.0 (Animal Logic)` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (and removed as used during release). Release tags follow `local-itunes-tools-{version}-{name}` (kebab-case name, e.g., `local-itunes-tools-v0.1.0-animal-logic`). See [apps/local-itunes-tools/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
+`v0.2.0 (Baby Mammoth)` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (and removed as used during release). Release tags follow `local-itunes-tools-{version}-{name}` (kebab-case name, e.g., `local-itunes-tools-v0.2.0-baby-mammoth`). See [apps/local-itunes-tools/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
 
 ## Purpose
 A macOS desktop application built with Python and PySide6 that reads track groupings from your iTunes / Apple Music (`Music.app`) library, lets you choose a specific grouping, and automatically generates `n` temporary playlists inside a specified playlist folder. Each generated playlist is named `{prefix}-{number}` (for example, `Workout-1`, `Workout-2`, `Workout-3`), with tracks shuffled (or kept in library order) and distributed evenly across all playlists.

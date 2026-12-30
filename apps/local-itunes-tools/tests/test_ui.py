@@ -378,7 +378,7 @@ def test_main_window_company_logo_and_about_dialog(
     assert dialog.app_name_label.text() == "Local iTunes Tools"
     assert dialog.company_label.text() == "CompanyB"
     assert dialog.version_value_label.text() == window.app_metadata.version_display
-    assert "Animal Logic" in dialog.version_value_label.text()
+    assert "Baby Mammoth" in dialog.version_value_label.text()
     assert window.settings_group.minimumHeight() >= 330
     assert not window.selected_grouping_label.wordWrap()
     assert "Charles Burrell" in dialog.developer_value_label.text()
