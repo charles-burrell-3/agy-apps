@@ -173,7 +173,7 @@ wheels = [
 
 [[package]]
 name = "local-itunes-tools"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "apps/local-itunes-tools" }
 dependencies = [
     { name = "cb3-common" },
