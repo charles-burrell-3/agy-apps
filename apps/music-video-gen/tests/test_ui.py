@@ -178,7 +178,8 @@ def test_main_window_company_logo_and_about_dialog(qapp, monkeypatch: pytest.Mon
     dialog = window.create_about_dialog()
     assert dialog.app_name_label.text() == "Music Video Generator"
     assert dialog.company_label.text() == "CompanyB"
-    assert dialog.version_value_label.text() == window.app_metadata.version
+    assert dialog.version_value_label.text() == window.app_metadata.version_display
+    assert "Αθήνα" in dialog.version_value_label.text()
     assert "Charles Burrell" in dialog.developer_value_label.text()
     assert dialog.license_value_label.text() == "MIT License"
     assert "MIT License" in dialog.license_text_edit.toPlainText()

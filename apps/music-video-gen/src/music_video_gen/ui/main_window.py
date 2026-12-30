@@ -30,7 +30,7 @@ from cb3_common import (
     apply_company_icon,
     install_about_menu,
 )
-from music_video_gen import __version__
+from music_video_gen import __version__, __version_name__
 from music_video_gen.audio import (
     AUDIO_FILE_DIALOG_FILTER,
     AudioInspectionError,
@@ -41,6 +41,7 @@ from music_video_gen.models import TrackInfo
 DEFAULT_APP_METADATA = AppMetadata(
     name="Music Video Generator",
     version=__version__,
+    version_name=__version_name__,
     description=(
         "macOS desktop application for creating music videos from generated audio tracks. "
         "Select a local audio track to inspect its length in minutes and seconds and prepare "

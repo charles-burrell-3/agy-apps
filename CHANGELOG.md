@@ -13,10 +13,14 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 ## [Unreleased]
 
 ### Changed
+- **[common]** Updated shared CompanyB logo assets (`common/logo.png` and `common/CompanyBlogoFinal.jpg`) to the new CompanyB logo across all apps.
 - **[workspace]** Renamed top-level workspace directory and workspace project to `agy-cb3`.
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
+- **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.1.0 (Animal Logic)`, `music-video-gen`: `0.1.0 (Αθήνα)`).
+- **[local-itunes-tools]** Expanded the **Playlist Settings** form and right-pane layout (`QScrollArea`, increased spacing, and larger minimum height) so controls and labels never compress.
+- **[local-itunes-tools]** Added a dedicated **Deduplicate Library** tab alongside **Grouping Playlists** to scan Apple Music / iTunes in 500-track chunks for duplicate tracks (configurable match criteria & keep strategies, Grouping column, per-track checkboxes, safety warnings, and batched removal), plus a tabbed **Help** dialog and populated **Help** menu.
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
 - **[workspace]** Added `.githooks/pre-push` git hook (configured via `core.hooksPath` and `make update`) that blocks pushing branches not matching `^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+$`.
 - **[workspace]** Added `run-music-video-gen` target in root `Makefile` and registered `music-video-gen` in root `README.md`.

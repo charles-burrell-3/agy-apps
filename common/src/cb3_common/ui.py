@@ -151,7 +151,7 @@ class AboutDialog(QDialog):
         # Structured metadata fields
         details_form = QFormLayout()
         details_form.setSpacing(8)
-        self.version_value_label = QLabel(metadata.version)
+        self.version_value_label = QLabel(metadata.version_display)
         self.developer_value_label = QLabel(metadata.developer_display)
         self.license_value_label = QLabel(metadata.license_type)
 

@@ -10,21 +10,32 @@ from unittest.mock import MagicMock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox
 
 from local_itunes_tools import __version__
 from local_itunes_tools.app import APP_METADATA, create_application, main
 from local_itunes_tools.history import GenerationHistory
 from local_itunes_tools.models import (
+    DeduplicationResult,
+    DuplicateMatchMode,
     ExistingFolderBehavior,
     GenerationProgress,
     GenerationRequest,
     GenerationResult,
     GroupingSummary,
+    KeepStrategy,
+    Track,
 )
 from local_itunes_tools.music_client import MusicClientError
+from local_itunes_tools.ui.help_dialog import HelpDialog, HelpSection
 from local_itunes_tools.ui.main_window import MainWindow
-from local_itunes_tools.ui.workers import CreatePlaylistsWorker, FetchGroupingsWorker
+from local_itunes_tools.ui.workers import (
+    CreatePlaylistsWorker,
+    FetchGroupingsWorker,
+    RemoveDuplicatesWorker,
+    ScanLibraryWorker,
+)
 
 
 @pytest.fixture(scope="session")
@@ -366,7 +377,10 @@ def test_main_window_company_logo_and_about_dialog(
     dialog = window.create_about_dialog()
     assert dialog.app_name_label.text() == "Local iTunes Tools"
     assert dialog.company_label.text() == "CompanyB"
-    assert dialog.version_value_label.text() == window.app_metadata.version
+    assert dialog.version_value_label.text() == window.app_metadata.version_display
+    assert "Animal Logic" in dialog.version_value_label.text()
+    assert window.settings_group.minimumHeight() >= 330
+    assert not window.selected_grouping_label.wordWrap()
     assert "Charles Burrell" in dialog.developer_value_label.text()
     assert dialog.license_value_label.text() == "MIT License"
     assert "MIT License" in dialog.license_text_edit.toPlainText()
@@ -376,6 +390,243 @@ def test_main_window_company_logo_and_about_dialog(
     monkeypatch.setattr(dialog.__class__, "exec", exec_mock)
     window.about_button.click()
     exec_mock.assert_called_once()
+    window.close()
+
+
+def test_main_window_has_separate_deduplicate_tab(qapp, tmp_path: Path) -> None:
+    client = _fake_client(tmp_path)
+    window = MainWindow(client=client, auto_load=False)
+
+    assert window.tabs.count() == 2
+    assert window.tabs.tabText(0) == "Grouping Playlists"
+    assert window.tabs.tabText(1) == "Deduplicate Library"
+    assert window.tabs.widget(1) is window.dedupe_tab
+    window.close()
+
+
+def test_dedupe_tab_scan_filter_toggle_and_remove_flow(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tracks = [
+        Track("D1", "Midnight City", "M83", "Hurry Up", "Synth", 243.0, 128, 3_900_000, 10),
+        Track("D2", "Midnight City", "M83", "Hurry Up", "Driving", 243.2, 320, 9_700_000, 2),
+        Track("D3", "Midnight City", "M83", "Greatest Hits", "", 243.0, 256, 7_800_000, 25),
+        Track("U1", "Unique Song", "Other", "Other LP", "", 180.0, 256, 5_000_000, 1),
+    ]
+    client = _fake_client(tmp_path)
+    client.get_all_tracks.return_value = tracks
+    client.remove_duplicate_tracks.return_value = DeduplicationResult(
+        requested_count=1,
+        removed_count=1,
+        failed_count=0,
+        removed_track_ids=("D1",),
+    )
+
+    window = MainWindow(client=client, auto_load=False)
+    tab = window.dedupe_tab
+    assert not tab.remove_button.isEnabled()
+    assert not tab.deselect_all_button.isEnabled()
+
+    # Run library scan via ScanLibraryWorker
+    tab.scan_library()
+    assert tab._scan_worker is not None
+    tab._scan_worker.wait(3000)
+    qapp.processEvents()
+
+    # Default match mode is Name, Artist & Album -> D1 & D2 grouped; D2 kept (320 kbps)
+    assert len(tab.duplicate_groups) == 1
+    assert tab.selected_track_ids() == ["D1"]
+    assert "1 duplicate group" in tab.summary_label.text()
+    assert tab.remove_button.isEnabled()
+
+    # Switch to Name & Artist (Any Album) -> D1, D2, D3 all grouped
+    any_album_idx = tab.match_mode_combo.findData(DuplicateMatchMode.NAME_ARTIST)
+    tab.match_mode_combo.setCurrentIndex(any_album_idx)
+    assert len(tab.duplicate_groups) == 1
+    assert len(tab.duplicate_groups[0].tracks) == 3
+    assert set(tab.selected_track_ids()) == {"D1", "D3"}
+
+    # Switch keep strategy to MOST_PLAYED -> D3 (25 plays) kept
+    most_played_idx = tab.keep_strategy_combo.findData(KeepStrategy.MOST_PLAYED)
+    tab.keep_strategy_combo.setCurrentIndex(most_played_idx)
+    assert set(tab.selected_track_ids()) == {"D1", "D2"}
+
+    # Filter narrows displayed tree
+    tab.filter_input.setText("nonexistent")
+    assert tab.duplicates_tree.topLevelItemCount() == 0
+    tab.filter_input.clear()
+    assert tab.duplicates_tree.topLevelItemCount() == 1
+
+    # Switch back to exact match (D1 & D2), check ALL copies to trigger safety warning
+    exact_idx = tab.match_mode_combo.findData(DuplicateMatchMode.NAME_ARTIST_ALBUM)
+    tab.match_mode_combo.setCurrentIndex(exact_idx)
+    hq_idx = tab.keep_strategy_combo.findData(KeepStrategy.HIGHEST_QUALITY)
+    tab.keep_strategy_combo.setCurrentIndex(hq_idx)
+    assert tab.selected_track_ids() == ["D1"]
+
+    group_item = tab.duplicates_tree.topLevelItem(0)
+    assert group_item is not None
+    assert tab.duplicates_tree.headerItem().text(4) == "Grouping"
+    assert group_item.text(4) == "Synth, Driving"
+    assert group_item.child(0).text(4) == "Synth"
+    kept_child = group_item.child(1)  # D2
+    assert kept_child.text(4) == "Driving"
+    assert kept_child.text(0) == "Keep"
+    kept_child.setCheckState(0, Qt.CheckState.Checked)
+    assert kept_child.text(0) == "Remove"
+    assert "Warning: all copies selected" in tab.selection_label.text()
+
+    # Cancel confirmation when all copies selected includes warning in prompt
+    ask_mock = MagicMock(return_value=QMessageBox.StandardButton.No)
+    monkeypatch.setattr(QMessageBox, "question", ask_mock)
+    tab.remove_selected_duplicates()
+    ask_mock.assert_called_once()
+    assert "ALL copies" in ask_mock.call_args.args[2]
+    client.remove_duplicate_tracks.assert_not_called()
+
+    # Deselect all, test warning when trying to remove 0 selected, then auto-select again
+    tab.deselect_all()
+    assert tab.selected_track_ids() == []
+    warn_mock = MagicMock()
+    monkeypatch.setattr(QMessageBox, "warning", warn_mock)
+    tab.remove_selected_duplicates()
+    warn_mock.assert_called_once()
+
+    tab.apply_keep_strategy()
+    assert tab.selected_track_ids() == ["D1"]
+
+    # Confirm removal and verify UI updates cleanly
+    monkeypatch.setattr(QMessageBox, "question", lambda *_a, **_k: QMessageBox.StandardButton.Yes)
+    info_mock = MagicMock()
+    monkeypatch.setattr(QMessageBox, "information", info_mock)
+    removed_signals: list[DeduplicationResult] = []
+    tab.tracks_removed.connect(removed_signals.append)
+
+    tab.remove_selected_duplicates()
+    assert tab._remove_worker is not None
+    tab._remove_worker.wait(3000)
+    qapp.processEvents()
+
+    info_mock.assert_called_once()
+    assert len(removed_signals) == 1
+    assert removed_signals[0].removed_count == 1
+    assert tab.duplicate_groups == []
+    assert "No duplicates found" in tab.summary_label.text()
+    window.close()
+
+
+def test_dedupe_workers_emit_errors_and_progress(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _fake_client(tmp_path)
+    client.get_all_tracks.side_effect = MusicClientError("scan boom")
+    client.remove_duplicate_tracks.side_effect = MusicClientError("delete boom")
+
+    window = MainWindow(client=client, auto_load=False)
+    tab = window.dedupe_tab
+    crit_mock = MagicMock()
+    monkeypatch.setattr(QMessageBox, "critical", crit_mock)
+
+    tab.scan_library()
+    assert tab._scan_worker is not None
+    tab._scan_worker.wait(3000)
+    qapp.processEvents()
+    assert crit_mock.call_count == 1
+
+    # Inject duplicate tracks so removal can be triggered and fail
+    tab.set_library_tracks(
+        [
+            Track("A1", "Dup", "Art", "Alb"),
+            Track("A2", "Dup", "Art", "Alb"),
+        ]
+    )
+    monkeypatch.setattr(QMessageBox, "question", lambda *_a, **_k: QMessageBox.StandardButton.Yes)
+    tab.remove_selected_duplicates()
+    assert tab._remove_worker is not None
+    tab._remove_worker.wait(3000)
+    qapp.processEvents()
+    assert crit_mock.call_count == 2
+
+    # Directly verify RemoveDuplicatesWorker progress forwarding & ScanLibraryWorker error signal
+    progress_seen: list[GenerationProgress] = []
+    good_client = _fake_client(tmp_path)
+
+    def _fake_remove(ids, *, progress_callback=None):
+        if progress_callback:
+            progress_callback(GenerationProgress(1, 1, "Done"))
+        return DeduplicationResult(len(ids), len(ids), 0, tuple(ids))
+
+    good_client.remove_duplicate_tracks.side_effect = _fake_remove
+    worker = RemoveDuplicatesWorker(good_client, ["X1"])
+    worker.progress_updated.connect(progress_seen.append)
+    worker.run()
+    assert len(progress_seen) == 1
+
+    scan_errors: list[str] = []
+    bad_scan = ScanLibraryWorker(client)
+    bad_scan.error_occurred.connect(scan_errors.append)
+    bad_scan.run()
+    assert scan_errors == ["scan boom"]
+
+    scan_progress: list[GenerationProgress] = []
+    good_client.get_all_tracks.side_effect = lambda *, progress_callback=None: (
+        progress_callback(GenerationProgress(1, 2, "Chunk 1")) if progress_callback else None,
+        [],
+    )[1]
+    good_scan = ScanLibraryWorker(good_client)
+    good_scan.progress_updated.connect(scan_progress.append)
+    good_scan.run()
+    assert len(scan_progress) == 1
+    tab._on_scan_progress(scan_progress[0])
+    assert tab.progress_bar.value() == 1
+    assert tab.status_label.text() == "Chunk 1"
+
+    window.close()
+
+
+def test_help_menu_and_contextual_help_dialogs(
+    qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _fake_client(tmp_path)
+    window = MainWindow(client=client, auto_load=False)
+
+    # Verify Help menu items exist
+    menu_action_texts = [action.text() for action in window.help_menu.actions() if action.text()]
+    assert "Local iTunes Tools Help" in menu_action_texts
+    assert "Overview & Quick Start" in menu_action_texts
+    assert "Grouping Playlists Guide" in menu_action_texts
+    assert "Deduplicate Library Guide" in menu_action_texts
+    assert "About Local iTunes Tools" in menu_action_texts
+
+    # Verify contextual default section follows the active tab
+    window.tabs.setCurrentIndex(0)
+    grouping_dialog = window.create_help_dialog()
+    assert grouping_dialog.tabs.count() == 3
+    assert grouping_dialog.tabs.currentIndex() == int(HelpSection.GROUPING_PLAYLISTS)
+    assert "Grouping Playlists" in grouping_dialog.grouping_browser.toPlainText()
+    assert "Deduplicate Library" in grouping_dialog.dedupe_browser.toPlainText()
+    assert "macOS Permissions" in grouping_dialog.overview_browser.toPlainText()
+    grouping_dialog.close()
+
+    window.tabs.setCurrentIndex(1)
+    dedupe_dialog = window.create_help_dialog()
+    assert dedupe_dialog.tabs.currentIndex() == int(HelpSection.DEDUPLICATE_LIBRARY)
+    dedupe_dialog.close()
+
+    overview_dialog = window.create_help_dialog(HelpSection.OVERVIEW)
+    assert overview_dialog.tabs.currentIndex() == int(HelpSection.OVERVIEW)
+    overview_dialog.close()
+
+    # Verify header Help button, Deduplicate tab Help button, and menu actions invoke exec()
+    exec_mock = MagicMock(return_value=0)
+    monkeypatch.setattr(HelpDialog, "exec", exec_mock)
+    window.help_button.click()
+    window.dedupe_tab.help_button.click()
+    window._help_action.trigger()
+    window._overview_help_action.trigger()
+    window._grouping_help_action.trigger()
+    window._dedupe_help_action.trigger()
+    assert exec_mock.call_count == 6
     window.close()
 
 

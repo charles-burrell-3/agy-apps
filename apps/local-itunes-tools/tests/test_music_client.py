@@ -27,8 +27,11 @@ from local_itunes_tools.music_client import (
     PermissionDeniedError,
     _add_tracks_script,
     _create_playlist_script,
+    _delete_tracks_script,
     _ensure_folder_script,
     _get_groupings_script,
+    _get_track_count_script,
+    _get_tracks_chunk_script,
     _get_tracks_for_grouping_script,
     detect_music_app,
 )
@@ -400,6 +403,86 @@ def test_generate_playlists_validates_request_and_handles_no_tracks() -> None:
         client.generate_playlists(valid_req)
 
 
+def test_get_all_tracks_parses_metadata_in_chunks_and_handles_edge_cases() -> None:
+    rec1 = UNIT_SEPARATOR.join(
+        ["ID1", "Track One", "Artist A", "Album A", "Workout", "215.5", "320", "8500000", "12"]
+    )
+    rec2 = UNIT_SEPARATOR.join(
+        ["ID2", "Track Two", "Artist B", "Album B", "", "bad-float", "bad-int", "", "3"]
+    )
+    bad_short = UNIT_SEPARATOR.join(["ID3", "Only Two"])
+    blank_id = UNIT_SEPARATOR.join(["", "No ID", "A", "B", "", "100", "128", "1000", "0"])
+    chunk1 = RECORD_SEPARATOR.join([rec1, ""])
+    chunk2 = RECORD_SEPARATOR.join([rec2, bad_short, blank_id])
+
+    runner = FakeRunner([_ok("3"), _ok(chunk1), _ok(chunk2), _ok("0"), _ok("not-a-num")])
+    client = MusicClient("Music", runner=runner, scan_chunk_size=2)
+    progress_events: list[GenerationProgress] = []
+
+    tracks = client.get_all_tracks(progress_callback=progress_events.append)
+    assert len(tracks) == 2
+    assert runner.calls[1][0] == ["osascript", "-", "1", "2"]
+    assert runner.calls[2][0] == ["osascript", "-", "3", "3"]
+    assert progress_events[0].current_step == 0
+    assert progress_events[0].total_steps == 2
+    assert progress_events[-1].current_step == 2
+    assert tracks[0] == Track(
+        persistent_id="ID1",
+        name="Track One",
+        artist="Artist A",
+        album="Album A",
+        grouping="Workout",
+        duration_seconds=215.5,
+        bit_rate_kbps=320,
+        size_bytes=8_500_000,
+        played_count=12,
+    )
+    assert tracks[1].persistent_id == "ID2"
+    assert tracks[1].duration_seconds == 0.0
+    assert tracks[1].bit_rate_kbps == 0
+    assert tracks[1].size_bytes == 0
+    assert tracks[1].played_count == 3
+
+    assert client.get_all_tracks() == []
+    assert client._parse_track_rows("") == []
+
+    with pytest.raises(MusicClientError, match="Unexpected track count"):
+        client.get_all_tracks()
+
+    with pytest.raises(ValueError, match="scan_chunk_size"):
+        MusicClient("Music", runner=runner, scan_chunk_size=0)
+
+
+def test_remove_duplicate_tracks_batches_dedupes_and_reports_progress() -> None:
+    runner = FakeRunner(
+        [
+            _ok(UNIT_SEPARATOR.join(["ID1", "ID2"])),
+            _ok("ID3"),
+        ]
+    )
+    client = MusicClient("Music", runner=runner, batch_size=2)
+    progress_events: list[GenerationProgress] = []
+
+    result = client.remove_duplicate_tracks(
+        ["ID1", "ID2", "ID1", "  ", "ID3", "ID4"],
+        progress_callback=progress_events.append,
+    )
+    assert result.requested_count == 4
+    assert result.removed_count == 3
+    assert result.failed_count == 1
+    assert result.removed_track_ids == ("ID1", "ID2", "ID3")
+    assert runner.calls[0][0] == ["osascript", "-", "ID1", "ID2"]
+    assert runner.calls[1][0] == ["osascript", "-", "ID3", "ID4"]
+    assert progress_events[0].current_step == 0
+    assert progress_events[-1].current_step == 2
+    assert "Removed 3 of 4" in progress_events[-1].message
+
+    empty_result = client.remove_duplicate_tracks(["", "  "])
+    assert empty_result.requested_count == 0
+    assert empty_result.removed_count == 0
+    assert empty_result.removed_track_ids == ()
+
+
 @pytest.mark.skipif(
     sys.platform != "darwin" or shutil.which("osacompile") is None,
     reason="Requires macOS osacompile",
@@ -409,6 +492,9 @@ def test_generate_playlists_validates_request_and_handles_no_tracks() -> None:
     [
         _get_groupings_script,
         _get_tracks_for_grouping_script,
+        _get_track_count_script,
+        _get_tracks_chunk_script,
+        _delete_tracks_script,
         _ensure_folder_script,
         _create_playlist_script,
         _add_tracks_script,

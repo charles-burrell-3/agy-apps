@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
@@ -21,10 +22,13 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -37,7 +41,7 @@ from cb3_common import (
     apply_company_icon,
     install_about_menu,
 )
-from local_itunes_tools import __version__
+from local_itunes_tools import __version__, __version_name__
 from local_itunes_tools.history import format_local_timestamp
 from local_itunes_tools.models import (
     ExistingFolderBehavior,
@@ -49,6 +53,8 @@ from local_itunes_tools.models import (
 )
 from local_itunes_tools.music_client import MusicClient
 from local_itunes_tools.planner import next_playlist_index, preview_distribution, validate_request
+from local_itunes_tools.ui.dedupe_tab import DeduplicateTab
+from local_itunes_tools.ui.help_dialog import HelpDialog, HelpSection
 from local_itunes_tools.ui.workers import CreatePlaylistsWorker, FetchGroupingsWorker
 
 MAX_PREVIEW_ROWS = 15
@@ -56,10 +62,11 @@ MAX_PREVIEW_ROWS = 15
 DEFAULT_APP_METADATA = AppMetadata(
     name="Local iTunes Tools",
     version=__version__,
+    version_name=__version_name__,
     description=(
-        "macOS desktop application that reads track groupings from iTunes / Apple Music, "
-        "creates n temporary playlists inside a playlist folder, supports newly-added-only "
-        "runs, and tracks past runs for appending."
+        "macOS desktop utilities for iTunes / Apple Music: split track groupings into "
+        "n temporary playlists inside a playlist folder (with newly-added-only and "
+        "append-to-run history) and deduplicate library tracks."
     ),
     developer="Charles Burrell",
     email="deltafront@gmail.com",
@@ -90,8 +97,8 @@ class MainWindow(QMainWindow):
         self._create_worker: CreatePlaylistsWorker | None = None
 
         self.setWindowTitle(self.app_metadata.name)
-        self.setMinimumSize(900, 660)
-        self.resize(1020, 740)
+        self.setMinimumSize(1020, 740)
+        self.resize(1200, 860)
         apply_company_icon(self)
 
         self._build_ui()
@@ -100,6 +107,7 @@ class MainWindow(QMainWindow):
             self.app_metadata,
             on_open=self.show_about_dialog,
         )
+        self._install_help_menu_items()
         self._connect_signals()
         self._update_preview_and_state()
 
@@ -138,14 +146,27 @@ class MainWindow(QMainWindow):
         self.refresh_button = QPushButton("Refresh Groupings")
         self.refresh_button.setToolTip("Reload track groupings from your library (Cmd+R)")
 
+        self.help_button = QPushButton("Help")
+        self.help_button.setToolTip(f"Open {self.app_metadata.name} Help (F1)")
+
         self.about_button = QPushButton("About")
         self.about_button.setToolTip(f"About {self.app_metadata.name}")
 
         header_layout.addWidget(self.logo_label, alignment=Qt.AlignmentFlag.AlignVCenter)
         header_layout.addLayout(title_block, stretch=1)
         header_layout.addWidget(self.refresh_button, alignment=Qt.AlignmentFlag.AlignVCenter)
+        header_layout.addWidget(self.help_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         header_layout.addWidget(self.about_button, alignment=Qt.AlignmentFlag.AlignVCenter)
         root_layout.addLayout(header_layout)
+
+        # Tab container housing Grouping Playlists and Deduplicate Library
+        self.tabs = QTabWidget(self)
+
+        # Tab 1: Grouping Playlists
+        playlists_tab = QWidget(self.tabs)
+        playlists_tab_layout = QVBoxLayout(playlists_tab)
+        playlists_tab_layout.setContentsMargins(12, 12, 12, 12)
+        playlists_tab_layout.setSpacing(10)
 
         # Main two-pane splitter
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -188,8 +209,8 @@ class MainWindow(QMainWindow):
         self.runs_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.runs_table.setAlternatingRowColors(True)
         self.runs_table.verticalHeader().setVisible(False)
-        self.runs_table.setMinimumHeight(110)
-        self.runs_table.setMaximumHeight(175)
+        self.runs_table.setMinimumHeight(100)
+        self.runs_table.setMaximumHeight(150)
         header = self.runs_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
@@ -217,12 +238,29 @@ class MainWindow(QMainWindow):
         runs_layout.addWidget(self.runs_table)
         runs_layout.addLayout(runs_action_row)
 
-        settings_group = QGroupBox("Playlist Settings")
-        form = QFormLayout(settings_group)
-        form.setSpacing(10)
-        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+        self.settings_group = QGroupBox("Playlist Settings")
+        self.settings_group.setMinimumHeight(330)
+        self.settings_group.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.MinimumExpanding,
+        )
+        form = QFormLayout(self.settings_group)
+        form.setContentsMargins(14, 16, 14, 14)
+        form.setVerticalSpacing(12)
+        form.setHorizontalSpacing(14)
+        form.setFormAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
 
         self.selected_grouping_label = QLabel("None selected")
+        self.selected_grouping_label.setWordWrap(False)
+        self.selected_grouping_label.setMinimumHeight(24)
+        self.selected_grouping_label.setSizePolicy(
+            QSizePolicy.Policy.MinimumExpanding,
+            QSizePolicy.Policy.Preferred,
+        )
+        self.selected_grouping_label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
         selected_font = self.selected_grouping_label.font()
         selected_font.setBold(True)
         self.selected_grouping_label.setFont(selected_font)
@@ -230,20 +268,25 @@ class MainWindow(QMainWindow):
         self.playlist_count_spin = QSpinBox()
         self.playlist_count_spin.setRange(1, 999)
         self.playlist_count_spin.setValue(3)
+        self.playlist_count_spin.setMinimumHeight(28)
 
         self.folder_name_input = QLineEdit("Temp Playlists")
         self.folder_name_input.setPlaceholderText("e.g. Temp Playlists")
         self.folder_name_input.setClearButtonEnabled(True)
+        self.folder_name_input.setMinimumHeight(28)
 
         self.prefix_input = QLineEdit()
         self.prefix_input.setPlaceholderText("e.g. Workout (produces Workout-1, Workout-2...)")
         self.prefix_input.setClearButtonEnabled(True)
+        self.prefix_input.setMinimumHeight(28)
 
         self.shuffle_checkbox = QCheckBox("Shuffle tracks randomly before splitting")
         self.shuffle_checkbox.setChecked(True)
+        self.shuffle_checkbox.setMinimumHeight(24)
 
         self.zero_pad_checkbox = QCheckBox("Zero-pad playlist numbers (e.g. prefix-01)")
         self.zero_pad_checkbox.setChecked(False)
+        self.zero_pad_checkbox.setMinimumHeight(24)
 
         new_tracks_row = QHBoxLayout()
         new_tracks_row.setContentsMargins(0, 0, 0, 0)
@@ -252,6 +295,7 @@ class MainWindow(QMainWindow):
             "Only use newly added songs (skip previously generated)"
         )
         self.only_new_tracks_checkbox.setChecked(False)
+        self.only_new_tracks_checkbox.setMinimumHeight(24)
         self.reset_history_button = QPushButton("Reset History")
         self.reset_history_button.setToolTip(
             "Forget previously generated tracks for the selected grouping"
@@ -261,6 +305,7 @@ class MainWindow(QMainWindow):
         new_tracks_row.addWidget(self.reset_history_button)
 
         self.folder_behavior_combo = QComboBox()
+        self.folder_behavior_combo.setMinimumHeight(28)
         for behavior in ExistingFolderBehavior:
             self.folder_behavior_combo.addItem(behavior.label, behavior)
 
@@ -279,7 +324,7 @@ class MainWindow(QMainWindow):
 
         self.preview_text = QPlainTextEdit()
         self.preview_text.setReadOnly(True)
-        self.preview_text.setMinimumHeight(140)
+        self.preview_text.setMinimumHeight(120)
         preview_layout.addWidget(self.preview_text)
 
         self.validation_label = QLabel("")
@@ -287,14 +332,20 @@ class MainWindow(QMainWindow):
         preview_layout.addWidget(self.validation_label)
 
         right_layout.addWidget(self.runs_group)
-        right_layout.addWidget(settings_group)
+        right_layout.addWidget(self.settings_group)
         right_layout.addWidget(preview_group, stretch=1)
 
+        right_scroll = QScrollArea()
+        right_scroll.setWidgetResizable(True)
+        right_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        right_scroll.setWidget(right_container)
+
         splitter.addWidget(left_group)
-        splitter.addWidget(right_container)
+        splitter.addWidget(right_scroll)
         splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 4)
-        root_layout.addWidget(splitter, stretch=1)
+        splitter.setStretchFactor(1, 5)
+        splitter.setSizes([320, 840])
+        playlists_tab_layout.addWidget(splitter, stretch=1)
 
         # Bottom progress & action row
         footer_layout = QHBoxLayout()
@@ -318,14 +369,65 @@ class MainWindow(QMainWindow):
 
         footer_layout.addLayout(progress_col, stretch=1)
         footer_layout.addWidget(self.create_button, alignment=Qt.AlignmentFlag.AlignVCenter)
-        root_layout.addLayout(footer_layout)
+        playlists_tab_layout.addLayout(footer_layout)
+
+        self.tabs.addTab(playlists_tab, "Grouping Playlists")
+
+        # Tab 2: Deduplicate Library
+        self.dedupe_tab = DeduplicateTab(self._client, parent=self.tabs)
+        self.tabs.addTab(self.dedupe_tab, "Deduplicate Library")
+
+        root_layout.addWidget(self.tabs, stretch=1)
 
         self._refresh_shortcut = QShortcut(QKeySequence("Ctrl+R"), self)
         self._refresh_shortcut.activated.connect(self.refresh_groupings)
 
+    def _install_help_menu_items(self) -> None:
+        """Populate the Help menu with contextual and per-feature help guide actions."""
+        help_menu = None
+        for menu_action in self.menuBar().actions():
+            menu = menu_action.menu()
+            if menu is not None and menu.title().replace("&", "") == "Help":
+                help_menu = menu
+                break
+        if help_menu is None:
+            help_menu = self.menuBar().addMenu("&Help")
+
+        self.help_menu = help_menu
+
+        self._help_action = QAction(f"{self.app_metadata.name} Help", self)
+        self._help_action.setShortcut(QKeySequence.StandardKey.HelpContents)
+        self._help_action.triggered.connect(lambda: self.show_help_dialog())
+
+        self._overview_help_action = QAction("Overview & Quick Start", self)
+        self._overview_help_action.triggered.connect(
+            lambda: self.show_help_dialog(HelpSection.OVERVIEW)
+        )
+
+        self._grouping_help_action = QAction("Grouping Playlists Guide", self)
+        self._grouping_help_action.triggered.connect(
+            lambda: self.show_help_dialog(HelpSection.GROUPING_PLAYLISTS)
+        )
+
+        self._dedupe_help_action = QAction("Deduplicate Library Guide", self)
+        self._dedupe_help_action.triggered.connect(
+            lambda: self.show_help_dialog(HelpSection.DEDUPLICATE_LIBRARY)
+        )
+
+        help_menu.insertAction(self._about_action, self._help_action)
+        help_menu.insertSeparator(self._about_action)
+        help_menu.insertAction(self._about_action, self._overview_help_action)
+        help_menu.insertAction(self._about_action, self._grouping_help_action)
+        help_menu.insertAction(self._about_action, self._dedupe_help_action)
+        help_menu.insertSeparator(self._about_action)
+
     def _connect_signals(self) -> None:
         self.refresh_button.clicked.connect(self.refresh_groupings)
+        self.help_button.clicked.connect(lambda: self.show_help_dialog())
         self.about_button.clicked.connect(self.show_about_dialog)
+        self.dedupe_tab.help_requested.connect(
+            lambda: self.show_help_dialog(HelpSection.DEDUPLICATE_LIBRARY)
+        )
         self.filter_input.textChanged.connect(self._populate_groupings_list)
         self.groupings_list.currentItemChanged.connect(self._on_grouping_selected)
         self.runs_table.itemSelectionChanged.connect(self._update_run_buttons)
@@ -350,6 +452,22 @@ class MainWindow(QMainWindow):
     def show_about_dialog(self) -> None:
         """Display the modal CompanyB About dialog."""
         dialog = self.create_about_dialog()
+        dialog.exec()
+
+    def _active_help_section(self) -> HelpSection:
+        """Return the HelpSection matching the currently selected main tab."""
+        if self.tabs.currentWidget() is self.dedupe_tab:
+            return HelpSection.DEDUPLICATE_LIBRARY
+        return HelpSection.GROUPING_PLAYLISTS
+
+    def create_help_dialog(self, section: HelpSection | None = None) -> HelpDialog:
+        """Build the tabbed Help dialog opened to `section` (or the active tab's guide)."""
+        target_section = self._active_help_section() if section is None else section
+        return HelpDialog(self.app_metadata, initial_section=target_section, parent=self)
+
+    def show_help_dialog(self, section: HelpSection | None = None) -> None:
+        """Display the modal Help dialog."""
+        dialog = self.create_help_dialog(section)
         dialog.exec()
 
     def _is_busy(self) -> bool:
@@ -410,6 +528,7 @@ class MainWindow(QMainWindow):
     def _update_selected_grouping_label(self) -> None:
         if self._selected_grouping is None:
             self.selected_grouping_label.setText("None selected")
+            self.selected_grouping_label.setToolTip("")
             return
         summary = self._selected_grouping
         track_word = "track" if summary.track_count == 1 else "tracks"
@@ -417,14 +536,14 @@ class MainWindow(QMainWindow):
         if used_ids:
             new_count = summary.count_new_tracks(used_ids)
             used_count = summary.count_used_tracks(used_ids)
-            self.selected_grouping_label.setText(
+            text = (
                 f"{summary.name} ({summary.track_count} {track_word} — "
                 f"{new_count} new, {used_count} previously used)"
             )
         else:
-            self.selected_grouping_label.setText(
-                f"{summary.name} ({summary.track_count} {track_word})"
-            )
+            text = f"{summary.name} ({summary.track_count} {track_word})"
+        self.selected_grouping_label.setText(text)
+        self.selected_grouping_label.setToolTip(text)
 
     def _populate_groupings_list(self, _text: str = "", *, select_name: str | None = None) -> None:
         query = self.filter_input.text().strip().casefold()
