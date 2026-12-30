@@ -188,7 +188,7 @@ requires-dist = [
 
 [[package]]
 name = "music-video-gen"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "apps/music-video-gen" }
 dependencies = [
     { name = "cb3-common" },

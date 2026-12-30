@@ -1,6 +1,6 @@
 # Music Video Generator
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS-000000?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -19,16 +19,16 @@ Charles Burrell
 deltafront@gmail.com
 
 ## Version
-`v0.1.0 (Αθήνα)` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (created empty and removed as used during release). Release tags follow `music-video-gen-{version}-{name}` (kebab-case name). See [apps/music-video-gen/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
+`v0.2.0 (Baile Átha Cliath)` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (created empty and removed as used during release). Release tags follow `music-video-gen-{version}-{name}` (kebab-case name). See [apps/music-video-gen/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
 
 ## Purpose
 A macOS desktop application built with Python and PySide6 for creating music videos from generated audio tracks.
 
 Current capabilities:
-- Select an audio track from your computer using the native file dialog or by dragging and dropping a file onto the window.
-- Inspect the track and clearly display its length in minutes and seconds (both `M:SS` clock readout and human-readable `X minutes, Y seconds`), alongside filename, format, file size, and full path.
-- Uses macOS `afinfo` natively for broad audio format support (`.mp3`, `.wav`, `.m4a`, `.aac`, `.flac`, `.aiff`, `.caf`, `.mp4`, etc.) with `ffprobe` and Python `wave` fallbacks.
-- Incorporates the shared **CompanyB** logo (`common/logo.png`) in the window header and app icon, plus an **About** page (accessible via the header **About** button or **Help → About**) detailing the app, version, developer, and MIT license.
+- **Project Management (SQLite):** Create and save music video projects under unique names (case-insensitive) in a local SQLite database (`apps/music-video-gen/projects.db`), with **one audio track per project**.
+- **Main Screen Project Selector & Overview:** Browse, filter, select, update, and delete saved projects from the main screen. The **Project Overview** displays the project name, track name, and track length in minutes and seconds (both `M:SS` clock readout and human-readable `X minutes, Y seconds`), alongside audio format, file size, file path, and last-updated timestamp.
+- Supports selecting local audio tracks via the native file dialog or drag-and-drop, using macOS `afinfo` natively (`.mp3`, `.wav`, `.m4a`, `.aac`, `.flac`, `.aiff`, `.caf`, `.mp4`, etc.) with `ffprobe` and Python `wave` fallbacks.
+- Includes a tabbed **Help** dialog (`Overview`, `Projects`, `Supported Audio`) and populated **Help** menu, plus the shared **CompanyB** logo (`common/logo.png`) and **About** dialog with version name and clickable **Changelog** link.
 
 > Part of [agy-cb3](../../README.md).
 

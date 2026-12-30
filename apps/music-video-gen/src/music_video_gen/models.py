@@ -74,3 +74,29 @@ class TrackInfo:
     def file_size_display(self) -> str:
         """Human-readable file size."""
         return format_file_size(self.file_size_bytes)
+
+
+@dataclass(frozen=True)
+class Project:
+    """A saved Music Video Generator project associated with a single audio track."""
+
+    id: int
+    name: str
+    track: TrackInfo
+    created_at: str
+    updated_at: str
+
+    @property
+    def track_name(self) -> str:
+        """Display name of the project's audio track."""
+        return self.track.filename
+
+    @property
+    def duration_clock(self) -> str:
+        """Track length formatted as `M:SS`."""
+        return self.track.duration_clock
+
+    @property
+    def duration_words(self) -> str:
+        """Track length formatted as `X minutes, Y seconds`."""
+        return self.track.duration_words

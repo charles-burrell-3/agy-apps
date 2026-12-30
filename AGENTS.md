@@ -23,7 +23,7 @@
   - Features: tabbed UI with **Grouping Playlists** (gather library groupings with persistent IDs, search/filter groupings, distribute tracks evenly across `n` temporary playlists `{prefix}-{number}`, incremental **Only use newly added songs** mode with per-grouping history at `~/Library/Application Support/local-itunes-tools/history.json`, **Past Runs** table with **Append to Selected Run**) and **Deduplicate Library** (scan library tracks, match duplicates by Name/Artist/Album, Duration ±2s, or Name/Artist, configurable Keep Strategies, manual checkbox overrides, safety warnings, and batched removal), plus CompanyB logo + About dialog.
 
 - `apps/music-video-gen/` (`music-video-gen` package, Python module `music_video_gen`, independently versioned with `apps/music-video-gen/CHANGELOG.md` and `apps/music-video-gen/version-names.txt`):
-  - macOS desktop app (PySide6 + `afinfo`/`ffprobe`/`wave` audio inspection) for creating music videos from generated audio tracks; selects a local audio track and displays its length in minutes and seconds alongside metadata, with CompanyB logo + About dialog.
+  - macOS desktop app (PySide6 + SQLite `ProjectRepository` + `afinfo`/`ffprobe`/`wave` audio inspection) for creating music videos from generated audio tracks; supports creating and persisting uniquely named projects (one track per project) in `apps/music-video-gen/projects.db`, selecting saved projects from the main screen with a **Project Overview** (project name, track name, length in minutes and seconds), Help dialogs & menu, and CompanyB logo + About dialog with Changelog link.
 
 ## Mandatory Conventions for Every App in `apps/*` (and `common/`)
 1. **Shared Branding (`cb3-common`):** Every app under `apps/` must depend on `cb3-common` (`[tool.uv.sources] cb3-common = { workspace = true }`), display the CompanyB logo (`CompanyBLogoLabel` + `apply_company_icon`), and provide an **About** page (`AppMetadata` + `AboutDialog` + `install_about_menu`) showing the app details, version, developer, and MIT license.
@@ -39,6 +39,7 @@
 3. **Documentation:** Each app must have its own `apps/<app>/README.md` with GitHub Shields.io badges and Make Targets table, and be registered in the root `README.md` **Applications** table (with version, `README.md`, and `CHANGELOG.md` links).
 4. **Root Runnability:** Each app must define a console script in `[project.scripts]` and be runnable from the repository root via `make run-<app>` and `make run APP=<app>`.
 5. **Testing & Quality:** Maintain `>=80%` unit test coverage per package (`make test`) and zero `ruff` lint/format errors (`make lint`), including unit tests verifying `__version__` matches `pyproject.toml` and `CHANGELOG.md` exists.
+6. **Branch Naming:** Feature work for each app proceeds on its own branch formatted as `feature/{app}/{description}` (enforced by `.githooks/pre-push` matching `^(feature|fix|documentation|cleanup)/[a-z0-9._-]+(/[a-z0-9._-]+)?$`).
 
 ## Pending Verification After Workspace Rename
 The directory was renamed from `/Users/charlie/Projects/agy-playlist-gen` to `/Users/charlie/Projects/agy-cb3` and `cb3-common` + About dialog changes were added immediately afterward while the prior chat session's terminal CWD still pointed to the old path. First verification commands to run in `/Users/charlie/Projects/agy-cb3`:
