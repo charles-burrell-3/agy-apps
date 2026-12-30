@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 COMPANY_NAME = "CompanyB"
 DEFAULT_DEVELOPER = "Charles Burrell"
@@ -22,6 +23,8 @@ class AppMetadata:
     email: str = DEFAULT_EMAIL
     license_type: str = DEFAULT_LICENSE
     company: str = COMPANY_NAME
+    changelog_url: str = ""
+    changelog_path: Path | None = None
 
     @property
     def version_display(self) -> str:

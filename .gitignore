@@ -36,6 +36,13 @@ coverage.xml
 .ruff_cache/
 .mypy_cache/
 
+# Local app databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
 # macOS / IDEs
 .DS_Store
 .vscode/

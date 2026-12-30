@@ -3,7 +3,7 @@ set -euo pipefail
 
 export LC_ALL=C
 
-BRANCH_PATTERN='^(feature|fix|documentation|cleanup)/[a-z0-9._-]+$'
+BRANCH_PATTERN='^(feature|fix|documentation|cleanup)/[a-z0-9._-]+(/[a-z0-9._-]+)?$'
 status=0
 
 while read -r local_ref local_sha remote_ref _remote_sha; do
@@ -25,8 +25,8 @@ while read -r local_ref local_sha remote_ref _remote_sha; do
     branch_name="${remote_ref#refs/heads/}"
     if [[ ! "$branch_name" =~ $BRANCH_PATTERN ]]; then
         echo "ERROR: Push rejected for branch '$branch_name'." >&2
-        echo "Branch names must match: ^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+$" >&2
-        echo "Examples: feature/new-app, fix/audio-duration, documentation/readme, cleanup/old-files" >&2
+        echo "Branch names must match: ^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+(\/[a-z0-9._-]+)?$" >&2
+        echo "Examples: feature/music-video-gen/projects, fix/local-itunes-tools/scan, documentation/readme" >&2
         status=1
     fi
 done

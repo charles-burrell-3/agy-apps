@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QIcon, QPixmap
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QPlainTextEdit,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -91,6 +92,73 @@ class CompanyBLogoLabel(QLabel):
             self.setText("CB")
 
 
+class ChangelogDialog(QDialog):
+    """Modal dialog rendering an application's Markdown CHANGELOG.md."""
+
+    def __init__(
+        self,
+        metadata: AppMetadata,
+        *,
+        changelog_text: str | None = None,
+        logo_path: Path | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.metadata = metadata
+        self.setWindowTitle(f"{metadata.name} Changelog")
+        self.setMinimumSize(560, 420)
+        self.resize(640, 500)
+        apply_company_icon(self, logo_path=logo_path)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(12)
+
+        header = QHBoxLayout()
+        header.setSpacing(10)
+        self.logo_label = CompanyBLogoLabel(size=36, logo_path=logo_path, parent=self)
+        title_label = QLabel(f"{metadata.name} — Changelog ({metadata.version_display})")
+        title_font = title_label.font()
+        title_font.setPointSize(14)
+        title_font.setBold(True)
+        title_label.setFont(title_font)
+        header.addWidget(self.logo_label, alignment=Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(title_label, stretch=1)
+        layout.addLayout(header)
+
+        resolved_text = changelog_text
+        if (
+            resolved_text is None
+            and metadata.changelog_path is not None
+            and metadata.changelog_path.is_file()
+        ):
+            resolved_text = metadata.changelog_path.read_text(encoding="utf-8")
+        if not resolved_text:
+            resolved_text = "Changelog is unavailable."
+
+        self.changelog_browser = QTextBrowser(self)
+        self.changelog_browser.setOpenExternalLinks(True)
+        self.changelog_browser.setMarkdown(resolved_text)
+        layout.addWidget(self.changelog_browser, stretch=1)
+
+        footer = QHBoxLayout()
+        self.external_link_label: QLabel | None = None
+        if metadata.changelog_url:
+            self.external_link_label = QLabel(
+                f'<a href="{metadata.changelog_url}">View Changelog on GitHub</a>'
+            )
+            self.external_link_label.setTextFormat(Qt.TextFormat.RichText)
+            self.external_link_label.setOpenExternalLinks(True)
+            footer.addWidget(self.external_link_label)
+        footer.addStretch(1)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.reject)
+        buttons.accepted.connect(self.accept)
+        footer.addWidget(buttons)
+        layout.addLayout(footer)
+
+
 class AboutDialog(QDialog):
     """Standardized CompanyB About dialog displaying app details, version, dev, and license."""
 
@@ -158,6 +226,19 @@ class AboutDialog(QDialog):
         details_form.addRow("Version:", self.version_value_label)
         details_form.addRow("Developer:", self.developer_value_label)
         details_form.addRow("License:", self.license_value_label)
+
+        self.changelog_link_label: QLabel | None = None
+        if metadata.changelog_path is not None or metadata.changelog_url:
+            href = metadata.changelog_url or "changelog"
+            self.changelog_link_label = QLabel(f'<a href="{href}">View Changelog</a>')
+            self.changelog_link_label.setTextFormat(Qt.TextFormat.RichText)
+            self.changelog_link_label.setTextInteractionFlags(
+                Qt.TextInteractionFlag.TextBrowserInteraction
+            )
+            self.changelog_link_label.setOpenExternalLinks(False)
+            self.changelog_link_label.linkActivated.connect(self._on_changelog_link_activated)
+            details_form.addRow("Changelog:", self.changelog_link_label)
+
         layout.addLayout(details_form)
 
         # Full license text
@@ -178,6 +259,23 @@ class AboutDialog(QDialog):
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
+
+    def create_changelog_dialog(self) -> ChangelogDialog:
+        """Build the Changelog viewer dialog for this application."""
+        return ChangelogDialog(self.metadata, parent=self)
+
+    def open_changelog(self) -> bool:
+        """Open the local Markdown changelog dialog or external changelog URL."""
+        if self.metadata.changelog_path is not None and self.metadata.changelog_path.is_file():
+            dialog = self.create_changelog_dialog()
+            dialog.exec()
+            return True
+        if self.metadata.changelog_url:
+            return QDesktopServices.openUrl(QUrl(self.metadata.changelog_url))
+        return False
+
+    def _on_changelog_link_activated(self, _href: str) -> None:
+        self.open_changelog()
 
 
 def install_about_menu(

@@ -18,6 +18,7 @@ from cb3_common import (
     COMPANY_NAME,
     AboutDialog,
     AppMetadata,
+    ChangelogDialog,
     CompanyBLogoLabel,
     apply_company_icon,
     get_license_path,
@@ -143,6 +144,8 @@ def test_about_dialog_and_menu_installation(
     assert dialog.developer_value_label.text() == "Charles Burrell (deltafront@gmail.com)"
     assert dialog.license_value_label.text() == "MIT License"
     assert "MIT License" in dialog.license_text_edit.toPlainText()
+    assert dialog.changelog_link_label is None
+    assert dialog.open_changelog() is False
     assert not dialog.logo_label.pixmap().isNull()
     dialog.close()
 
@@ -161,6 +164,55 @@ def test_about_dialog_and_menu_installation(
     default_action.trigger()
     exec_mock.assert_called_once()
     window.close()
+
+
+def test_about_dialog_changelog_link_local_and_external(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changelog_file = tmp_path / "CHANGELOG.md"
+    changelog_file.write_text("# Changelog\n\n## [v1.0.0]\n- Initial release\n", encoding="utf-8")
+
+    local_meta = AppMetadata(
+        name="Sample Tool",
+        version="1.0.0",
+        version_name="Aurora",
+        description="App with local changelog.",
+        changelog_path=changelog_file,
+        changelog_url="https://example.com/CHANGELOG.md",
+    )
+    about = AboutDialog(local_meta)
+    assert about.changelog_link_label is not None
+    assert "View Changelog" in about.changelog_link_label.text()
+
+    changelog_dialog = about.create_changelog_dialog()
+    assert "Initial release" in changelog_dialog.changelog_browser.toPlainText()
+    assert changelog_dialog.external_link_label is not None
+    changelog_dialog.close()
+
+    exec_mock = MagicMock(return_value=0)
+    monkeypatch.setattr(ChangelogDialog, "exec", exec_mock)
+    about.changelog_link_label.linkActivated.emit("changelog")
+    exec_mock.assert_called_once()
+    about.close()
+
+    # Fallback when changelog_path is absent or missing -> opens URL via QDesktopServices
+    url_only_meta = AppMetadata(
+        name="URL Only",
+        version="1.0.0",
+        description="App with remote changelog.",
+        changelog_url="https://example.com/CHANGELOG.md",
+    )
+    url_about = AboutDialog(url_only_meta)
+    open_url_mock = MagicMock(return_value=True)
+    monkeypatch.setattr("cb3_common.ui.QDesktopServices.openUrl", open_url_mock)
+    assert url_about.open_changelog() is True
+    open_url_mock.assert_called_once()
+    url_about.close()
+
+    # Fallback dialog text when file missing
+    missing_dialog = ChangelogDialog(url_only_meta)
+    assert "unavailable" in missing_dialog.changelog_browser.toPlainText()
+    missing_dialog.close()
 
 
 def test_package_version_and_changelog_exist() -> None:

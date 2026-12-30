@@ -13,12 +13,14 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 ## [Unreleased]
 
 ### Changed
+- **[workspace]** Updated `.githooks/pre-push` to support per-app feature branch names matching `^(feature|fix|documentation|cleanup)/[a-z0-9._-]+(/[a-z0-9._-]+)?$` (e.g., `feature/{app}/{description}`).
 - **[common]** Updated shared CompanyB logo assets (`common/logo.png` and `common/CompanyBlogoFinal.jpg`) to the new CompanyB logo across all apps.
 - **[workspace]** Renamed top-level workspace directory and workspace project to `agy-cb3`.
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
-- **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.2.0 (Baby Mammoth)`, `music-video-gen`: `0.1.0 (Αθήνα)`).
+- **[common]** Added `changelog_path` / `changelog_url` support and `ChangelogDialog` so `AboutDialog` displays a clickable **Changelog** link.
+- **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.2.0 (Baby Mammoth)`, `music-video-gen`: `0.2.0 (Baile Átha Cliath)`).
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
 - **[workspace]** Added `.githooks/pre-push` git hook (configured via `core.hooksPath` and `make update`) that blocks pushing branches not matching `^(feature|fix|documentation|cleanup)\/[a-z0-9._-]+$`.
 - **[workspace]** Added `run-music-video-gen` target in root `Makefile` and registered `music-video-gen` in root `README.md`.
@@ -26,6 +28,16 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 - **[common]** Created shared `common` (`cb3-common`) workspace package providing the **CompanyB** logo (`common/logo.png`), MIT license (`common/LICENSE`), standardized `AboutDialog` + `install_about_menu`, and dedicated [common/CHANGELOG.md](common/CHANGELOG.md).
 - **[workspace]** Added MIT `LICENSE` at the repository root and GitHub badges across root and child READMEs.
 - **[workspace]** Comprehensive `pytest` unit test suites with >= 80% coverage enforcement per package, `ruff` linting, and `Makefile` workflow.
+
+## [music-video-gen-v0.2.0-baile-átha-cliath] - 2026-12-30 (Baile Átha Cliath)
+
+### Added
+- **[music-video-gen]** Added SQLite-backed project creation and selection (`ProjectRepository` in `apps/music-video-gen/projects.db`, enforcing unique names and one audio track per project).
+- **[music-video-gen]** Added two-pane main screen with searchable **Projects** list and **Project Overview** (project name, track name, length in minutes and seconds, audio metadata, track swap, and project deletion).
+- **[music-video-gen]** Added tabbed **Help** dialog (`Overview`, `Projects`, `Supported Audio`), populated **Help** menu, and clickable **Changelog** link in the CompanyB-branded **About** dialog.
+
+### Changed
+- **[music-video-gen]** Included the release version name (`0.2.0 (Baile Átha Cliath)`) in the **About** and **Help** dialogs.
 
 ## [local-itunes-tools-v0.2.0-baby-mammoth] - 2026-12-29 (Baby Mammoth)
 

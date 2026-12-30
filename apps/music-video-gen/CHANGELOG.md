@@ -8,8 +8,16 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-30 (Baile Átha Cliath)
+
+### Added
+- Project creation workflow (`NewProjectDialog`) allowing users to create projects with **one audio track per project** and save them under unique (case-insensitive) names in a local SQLite database (`apps/music-video-gen/projects.db`).
+- Two-pane main screen with a searchable **Projects** list for selecting saved projects and a **Project Overview** showing **Project Name**, **Track Name**, **Track Length** (in minutes and seconds), audio format, file size, track file path (with **Change Track…**), and last-updated timestamp, plus project deletion.
+- Tabbed **Help** dialog (`Overview`, `Projects`, `Supported Audio`) and populated **Help** menu bar actions alongside a header **Help** button.
+- Clickable **Changelog** link inside the CompanyB-branded **About** dialog opening the rendered `CHANGELOG.md` (with GitHub link fallback).
+
 ### Changed
-- Included the release version name (`0.1.0 (Αθήνα)`) in the **About** dialog.
+- Included the release version name (`0.2.0 (Baile Átha Cliath)`) in the **About** and **Help** dialogs.
 
 ## [v0.1.0] - 2026-12-29 (Αθήνα)
 
