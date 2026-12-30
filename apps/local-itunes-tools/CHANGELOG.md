@@ -8,6 +8,16 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+### Added
+- **Deduplicate Library** tab (`QTabWidget` alongside **Grouping Playlists**) to scan Apple Music / iTunes in 500-track chunks with live progress and remove selected duplicates in batches.
+- Configurable duplicate matching criteria (Name/Artist/Album exact, Name/Artist/Album + Duration ±2s, or Name/Artist across albums) and automatic Keep Strategies (highest quality bit rate/size, most played, first in library, last in library).
+- Interactive grouped duplicate tree displaying each copy's **Grouping**, duration, bit rate, file size, and play count, with per-track Keep/Remove checkboxes, live search filtering, confirmation dialog, and safety warnings if all copies of a track are selected for deletion.
+- Tabbed **Help** dialog (`Overview`, `Grouping Playlists`, and `Deduplicate Library` guides), populated **Help** menu bar actions, and contextual **Help** buttons.
+
+### Changed
+- Expanded the **Playlist Settings** view with larger minimum height, generous spacing, word-wrapped labels, and a scrollable right pane so controls and text never compress.
+- Included the release version name (`0.1.0 (Animal Logic)`) in the **About** and **Help** dialogs.
+
 ## [v0.1.0] - 2026-12-29 (Animal Logic)
 
 ### Changed

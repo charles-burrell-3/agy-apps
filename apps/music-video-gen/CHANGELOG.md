@@ -8,6 +8,9 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+### Changed
+- Included the release version name (`0.1.0 (Αθήνα)`) in the **About** dialog.
+
 ## [v0.1.0] - 2026-12-29 (Αθήνα)
 
 ### Added

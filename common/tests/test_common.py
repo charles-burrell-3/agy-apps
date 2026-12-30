@@ -41,12 +41,14 @@ def test_app_metadata_developer_display() -> None:
     with_email = AppMetadata(
         name="Demo App",
         version="1.2.3",
+        version_name="Aurora",
         description="A demo utility.",
         developer="Charles Burrell",
         email="deltafront@gmail.com",
         license_type="MIT License",
     )
     assert with_email.company == COMPANY_NAME
+    assert with_email.version_display == "1.2.3 (Aurora)"
     assert with_email.developer_display == "Charles Burrell (deltafront@gmail.com)"
 
     without_email = AppMetadata(
@@ -56,6 +58,7 @@ def test_app_metadata_developer_display() -> None:
         developer="Charles Burrell",
         email="",
     )
+    assert without_email.version_display == "1.2.3"
     assert without_email.developer_display == "Charles Burrell"
 
 
@@ -125,6 +128,7 @@ def test_about_dialog_and_menu_installation(
     meta = AppMetadata(
         name="Sample Tool",
         version="2.0.0",
+        version_name="Aurora",
         description="Helpful CompanyB desktop app.",
         developer="Charles Burrell",
         email="deltafront@gmail.com",
@@ -135,7 +139,7 @@ def test_about_dialog_and_menu_installation(
     assert dialog.app_name_label.text() == "Sample Tool"
     assert dialog.company_label.text() == "CompanyB"
     assert dialog.description_label.text() == "Helpful CompanyB desktop app."
-    assert dialog.version_value_label.text() == "2.0.0"
+    assert dialog.version_value_label.text() == "2.0.0 (Aurora)"
     assert dialog.developer_value_label.text() == "Charles Burrell (deltafront@gmail.com)"
     assert dialog.license_value_label.text() == "MIT License"
     assert "MIT License" in dialog.license_text_edit.toPlainText()

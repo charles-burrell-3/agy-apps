@@ -11,6 +11,7 @@ from typing import Protocol
 
 from local_itunes_tools.history import GenerationHistory
 from local_itunes_tools.models import (
+    DeduplicationResult,
     ExistingFolderBehavior,
     GenerationProgress,
     GenerationRequest,
@@ -30,6 +31,7 @@ RECORD_SEPARATOR = "\x1e"
 UNIT_SEPARATOR = "\x1f"
 SUPPORTED_APPS = ("Music", "iTunes")
 DEFAULT_TRACK_BATCH_SIZE = 100
+DEFAULT_SCAN_CHUNK_SIZE = 500
 
 
 class MusicClientError(RuntimeError):
@@ -245,6 +247,211 @@ end run
 """
 
 
+def _get_track_count_script(app_name: str) -> str:
+    return f"""\
+tell application "{app_name}"
+    set lib to library playlist 1
+    return (count of tracks of lib) as text
+end tell
+"""
+
+
+def _get_tracks_chunk_script(app_name: str) -> str:
+    return f"""\
+on run argv
+    set startIdx to (item 1 of argv) as integer
+    set endIdx to (item 2 of argv) as integer
+    with timeout of 600 seconds
+        tell application "{app_name}"
+            set lib to library playlist 1
+            set totalCount to count of tracks of lib
+            if totalCount is 0 or startIdx > totalCount then
+                return ""
+            end if
+            if endIdx > totalCount then
+                set endIdx to totalCount
+            end if
+            script FastLists
+                property idList : {{}}
+                property nameList : {{}}
+                property artistList : {{}}
+                property albumList : {{}}
+                property grpList : {{}}
+                property durList : {{}}
+                property brList : {{}}
+                property sizeList : {{}}
+                property playList : {{}}
+                property rowList : {{}}
+            end script
+            set idList of FastLists to persistent ID of (tracks startIdx thru endIdx of lib)
+            set nameList of FastLists to name of (tracks startIdx thru endIdx of lib)
+            set artistList of FastLists to artist of (tracks startIdx thru endIdx of lib)
+            set albumList of FastLists to album of (tracks startIdx thru endIdx of lib)
+            try
+                set grpList of FastLists to grouping of (tracks startIdx thru endIdx of lib)
+            on error
+                set grpList of FastLists to {{}}
+            end try
+            try
+                set durList of FastLists to duration of (tracks startIdx thru endIdx of lib)
+            on error
+                set durList of FastLists to {{}}
+            end try
+            try
+                set brList of FastLists to bit rate of (tracks startIdx thru endIdx of lib)
+            on error
+                set brList of FastLists to {{}}
+            end try
+            try
+                set sizeList of FastLists to size of (tracks startIdx thru endIdx of lib)
+            on error
+                set sizeList of FastLists to {{}}
+            end try
+            try
+                set playList of FastLists to played count of (tracks startIdx thru endIdx of lib)
+            on error
+                set playList of FastLists to {{}}
+            end try
+            if class of (idList of FastLists) is not list then
+                set idList of FastLists to {{idList of FastLists}}
+            end if
+            if class of (nameList of FastLists) is not list then
+                set nameList of FastLists to {{nameList of FastLists}}
+            end if
+            if class of (artistList of FastLists) is not list then
+                set artistList of FastLists to {{artistList of FastLists}}
+            end if
+            if class of (albumList of FastLists) is not list then
+                set albumList of FastLists to {{albumList of FastLists}}
+            end if
+            if class of (grpList of FastLists) is not list then
+                set grpList of FastLists to {{grpList of FastLists}}
+            end if
+            if class of (durList of FastLists) is not list then
+                set durList of FastLists to {{durList of FastLists}}
+            end if
+            if class of (brList of FastLists) is not list then
+                set brList of FastLists to {{brList of FastLists}}
+            end if
+            if class of (sizeList of FastLists) is not list then
+                set sizeList of FastLists to {{sizeList of FastLists}}
+            end if
+            if class of (playList of FastLists) is not list then
+                set playList of FastLists to {{playList of FastLists}}
+            end if
+            set us to character id 31
+            set chunkCount to count of (idList of FastLists)
+            set nameCount to count of (nameList of FastLists)
+            set artistCount to count of (artistList of FastLists)
+            set albumCount to count of (albumList of FastLists)
+            set grpCount to count of (grpList of FastLists)
+            set durCount to count of (durList of FastLists)
+            set brCount to count of (brList of FastLists)
+            set sizeCount to count of (sizeList of FastLists)
+            set playCount to count of (playList of FastLists)
+            repeat with i from 1 to chunkCount
+                set tid to item i of (idList of FastLists)
+                if i <= nameCount then
+                    set tname to item i of (nameList of FastLists)
+                else
+                    set tname to ""
+                end if
+                if i <= artistCount then
+                    set tartist to item i of (artistList of FastLists)
+                else
+                    set tartist to ""
+                end if
+                if i <= albumCount then
+                    set talbum to item i of (albumList of FastLists)
+                else
+                    set talbum to ""
+                end if
+                if i <= grpCount then
+                    set tgrp to item i of (grpList of FastLists)
+                else
+                    set tgrp to ""
+                end if
+                if i <= durCount then
+                    set tdur to item i of (durList of FastLists)
+                else
+                    set tdur to 0
+                end if
+                if i <= brCount then
+                    set tbr to item i of (brList of FastLists)
+                else
+                    set tbr to 0
+                end if
+                if i <= sizeCount then
+                    set tsize to item i of (sizeList of FastLists)
+                else
+                    set tsize to 0
+                end if
+                if i <= playCount then
+                    set tplay to item i of (playList of FastLists)
+                else
+                    set tplay to 0
+                end if
+                if tname is missing value then set tname to ""
+                if tartist is missing value then set tartist to ""
+                if talbum is missing value then set talbum to ""
+                if tgrp is missing value then set tgrp to ""
+                if tdur is missing value then set tdur to 0
+                if tbr is missing value then set tbr to 0
+                if tsize is missing value then set tsize to 0
+                if tplay is missing value then set tplay to 0
+                set rowText to (tid as text) & us & (tname as text) & us & (tartist as text)
+                set rowText to rowText & us & (talbum as text) & us & (tgrp as text)
+                set rowText to rowText & us & (tdur as text) & us & (tbr as text)
+                set rowText to rowText & us & (tsize as text) & us & (tplay as text)
+                set end of (rowList of FastLists) to rowText
+            end repeat
+            set AppleScript's text item delimiters to (character id 30)
+            return (rowList of FastLists) as text
+        end tell
+    end timeout
+end run
+"""
+
+
+def _delete_tracks_script(app_name: str) -> str:
+    return f"""\
+on run argv
+    with timeout of 600 seconds
+        tell application "{app_name}"
+            set lib to library playlist 1
+            set removedIds to {{}}
+            repeat with i from 1 to count of argv
+                set trackId to item i of argv
+                try
+                    set matchedTracks to (every track of lib whose persistent ID is trackId)
+                    if (count of matchedTracks) > 0 then
+                        delete (item 1 of matchedTracks)
+                        set end of removedIds to trackId
+                    end if
+                end try
+            end repeat
+            set AppleScript's text item delimiters to (character id 31)
+            return removedIds as text
+        end tell
+    end timeout
+end run
+"""
+
+
+def _safe_float(raw: str) -> float:
+    try:
+        return float(raw.strip())
+    except (ValueError, AttributeError):
+        return 0.0
+
+
+def _safe_int(raw: str) -> int:
+    try:
+        return int(float(raw.strip()))
+    except (ValueError, AttributeError):
+        return 0
+
+
 class MusicClient:
     """Client for reading groupings and creating playlists in macOS Music / iTunes."""
 
@@ -255,6 +462,7 @@ class MusicClient:
         runner: CommandRunner | None = None,
         history: GenerationHistory | None = None,
         batch_size: int = DEFAULT_TRACK_BATCH_SIZE,
+        scan_chunk_size: int = DEFAULT_SCAN_CHUNK_SIZE,
     ) -> None:
         resolved_app = detect_music_app() if app_name is None else app_name
         self.app_name = _validate_app_name(resolved_app)
@@ -262,7 +470,10 @@ class MusicClient:
         self.history: GenerationHistory = history if history is not None else GenerationHistory()
         if batch_size < 1:
             raise ValueError("batch_size must be >= 1.")
+        if scan_chunk_size < 1:
+            raise ValueError("scan_chunk_size must be >= 1.")
         self._batch_size = batch_size
+        self._scan_chunk_size = scan_chunk_size
 
     def _run_applescript(self, script: str, args: Sequence[str] = ()) -> str:
         command = ["osascript", "-", *args]
@@ -518,4 +729,160 @@ class MusicClient:
             skipped_previous_tracks=skipped_previous,
             run=saved_run,
             appended=appended,
+        )
+
+    @staticmethod
+    def _parse_track_rows(raw_output: str) -> list[Track]:
+        if not raw_output:
+            return []
+
+        tracks: list[Track] = []
+        for record in raw_output.split(RECORD_SEPARATOR):
+            if not record:
+                continue
+            parts = record.split(UNIT_SEPARATOR)
+            if len(parts) < 4:
+                continue
+            persistent_id = parts[0].strip()
+            if not persistent_id:
+                continue
+            name = parts[1]
+            artist = parts[2]
+            album = parts[3]
+            grouping = parts[4] if len(parts) > 4 else ""
+            duration_seconds = _safe_float(parts[5]) if len(parts) > 5 else 0.0
+            bit_rate_kbps = _safe_int(parts[6]) if len(parts) > 6 else 0
+            size_bytes = _safe_int(parts[7]) if len(parts) > 7 else 0
+            played_count = _safe_int(parts[8]) if len(parts) > 8 else 0
+            tracks.append(
+                Track(
+                    persistent_id=persistent_id,
+                    name=name,
+                    artist=artist,
+                    album=album,
+                    grouping=grouping,
+                    duration_seconds=duration_seconds,
+                    bit_rate_kbps=bit_rate_kbps,
+                    size_bytes=size_bytes,
+                    played_count=played_count,
+                )
+            )
+        return tracks
+
+    def get_all_tracks(
+        self,
+        *,
+        progress_callback: ProgressCallback | None = None,
+    ) -> list[Track]:
+        """Fetch metadata for every track in the Apple Music / iTunes library in chunks."""
+        raw_count = self._run_applescript(_get_track_count_script(self.app_name))
+        try:
+            total_tracks = int(raw_count.strip())
+        except ValueError as exc:
+            raise MusicClientError(
+                f"Unexpected track count response from {self.app_name}: '{raw_count}'."
+            ) from exc
+
+        if total_tracks <= 0:
+            return []
+
+        chunk_script = _get_tracks_chunk_script(self.app_name)
+        tracks: list[Track] = []
+        ranges = [
+            (start, min(start + self._scan_chunk_size - 1, total_tracks))
+            for start in range(1, total_tracks + 1, self._scan_chunk_size)
+        ]
+        total_steps = len(ranges)
+
+        for step_idx, (start_idx, end_idx) in enumerate(ranges, start=1):
+            if progress_callback is not None:
+                progress_callback(
+                    GenerationProgress(
+                        current_step=step_idx - 1,
+                        total_steps=total_steps,
+                        message=(
+                            f"Scanning tracks {start_idx:,}–{end_idx:,} of {total_tracks:,}..."
+                        ),
+                    )
+                )
+            raw_chunk = self._run_applescript(
+                chunk_script,
+                args=(str(start_idx), str(end_idx)),
+            )
+            tracks.extend(self._parse_track_rows(raw_chunk))
+
+        if progress_callback is not None:
+            progress_callback(
+                GenerationProgress(
+                    current_step=total_steps,
+                    total_steps=total_steps,
+                    message=f"Scanned {len(tracks):,} tracks from {self.app_name}.",
+                )
+            )
+        return tracks
+
+    def remove_duplicate_tracks(
+        self,
+        track_ids: Sequence[str],
+        *,
+        progress_callback: ProgressCallback | None = None,
+    ) -> DeduplicationResult:
+        """Delete the specified track persistent IDs from the library in batches."""
+        unique_ids: list[str] = []
+        seen: set[str] = set()
+        for raw_id in track_ids:
+            clean = raw_id.strip()
+            if clean and clean not in seen:
+                seen.add(clean)
+                unique_ids.append(clean)
+
+        if not unique_ids:
+            return DeduplicationResult(
+                requested_count=0,
+                removed_count=0,
+                failed_count=0,
+                removed_track_ids=(),
+            )
+
+        batches = [
+            unique_ids[start : start + self._batch_size]
+            for start in range(0, len(unique_ids), self._batch_size)
+        ]
+        total_steps = len(batches)
+        removed_ids: list[str] = []
+        script = _delete_tracks_script(self.app_name)
+
+        for idx, batch in enumerate(batches, start=1):
+            if progress_callback is not None:
+                progress_callback(
+                    GenerationProgress(
+                        current_step=idx - 1,
+                        total_steps=total_steps,
+                        message=(
+                            f"Removing batch {idx} of {total_steps} ({len(batch)} track(s))..."
+                        ),
+                    )
+                )
+            raw_removed = self._run_applescript(script, args=batch)
+            if raw_removed:
+                for removed_id in raw_removed.split(UNIT_SEPARATOR):
+                    clean_removed = removed_id.strip()
+                    if clean_removed:
+                        removed_ids.append(clean_removed)
+
+        removed_count = len(removed_ids)
+        failed_count = max(0, len(unique_ids) - removed_count)
+        if progress_callback is not None:
+            progress_callback(
+                GenerationProgress(
+                    current_step=total_steps,
+                    total_steps=total_steps,
+                    message=(f"Removed {removed_count} of {len(unique_ids)} duplicate track(s)."),
+                )
+            )
+        return DeduplicationResult(
+            requested_count=len(unique_ids),
+            removed_count=removed_count,
+            failed_count=failed_count,
+            removed_track_ids=tuple(removed_ids),
         )

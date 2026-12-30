@@ -8,12 +8,13 @@ from collections.abc import Sequence
 from PySide6.QtWidgets import QApplication
 
 from cb3_common import COMPANY_NAME, AppMetadata, apply_company_icon
-from music_video_gen import __version__
+from music_video_gen import __version__, __version_name__
 from music_video_gen.ui.main_window import MainWindow
 
 APP_METADATA = AppMetadata(
     name="Music Video Generator",
     version=__version__,
+    version_name=__version_name__,
     description=(
         "macOS desktop application for creating music videos from generated audio tracks. "
         "Select a local audio track to inspect its length in minutes and seconds and prepare "

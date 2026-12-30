@@ -36,6 +36,10 @@ class Track:
     artist: str = ""
     album: str = ""
     grouping: str = ""
+    duration_seconds: float = 0.0
+    bit_rate_kbps: int = 0
+    size_bytes: int = 0
+    played_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -131,3 +135,70 @@ class GenerationResult:
     skipped_previous_tracks: int = 0
     run: PlaylistRun | None = None
     appended: bool = False
+
+
+class DuplicateMatchMode(Enum):
+    """Criteria used to identify duplicate tracks in the library."""
+
+    NAME_ARTIST_ALBUM = "name_artist_album"
+    NAME_ARTIST_ALBUM_DURATION = "name_artist_album_duration"
+    NAME_ARTIST = "name_artist"
+
+    @property
+    def label(self) -> str:
+        """Human-readable label for UI display."""
+        labels = {
+            DuplicateMatchMode.NAME_ARTIST_ALBUM: "Name, Artist & Album (Exact)",
+            DuplicateMatchMode.NAME_ARTIST_ALBUM_DURATION: ("Name, Artist, Album & Duration (±2s)"),
+            DuplicateMatchMode.NAME_ARTIST: "Name & Artist (Any Album)",
+        }
+        return labels[self]
+
+
+class KeepStrategy(Enum):
+    """Rule for choosing which copy to keep within each duplicate group."""
+
+    HIGHEST_QUALITY = "highest_quality"
+    MOST_PLAYED = "most_played"
+    FIRST_IN_LIBRARY = "first_in_library"
+    LAST_IN_LIBRARY = "last_in_library"
+
+    @property
+    def label(self) -> str:
+        """Human-readable label for UI display."""
+        labels = {
+            KeepStrategy.HIGHEST_QUALITY: "Keep highest quality (bit rate / file size)",
+            KeepStrategy.MOST_PLAYED: "Keep most played",
+            KeepStrategy.FIRST_IN_LIBRARY: "Keep first in library",
+            KeepStrategy.LAST_IN_LIBRARY: "Keep last in library",
+        }
+        return labels[self]
+
+
+@dataclass(frozen=True)
+class DuplicateGroup:
+    """A set of duplicate tracks and the recommended track to keep."""
+
+    key: str
+    label: str
+    tracks: tuple[Track, ...]
+    recommended_keep_id: str
+
+    @property
+    def removable_track_ids(self) -> tuple[str, ...]:
+        """Track persistent IDs recommended for removal (all except the kept copy)."""
+        return tuple(
+            track.persistent_id
+            for track in self.tracks
+            if track.persistent_id != self.recommended_keep_id
+        )
+
+
+@dataclass(frozen=True)
+class DeduplicationResult:
+    """Outcome of removing selected duplicate tracks from Apple Music / iTunes."""
+
+    requested_count: int
+    removed_count: int
+    failed_count: int
+    removed_track_ids: tuple[str, ...] = ()

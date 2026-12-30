@@ -17,10 +17,19 @@ class AppMetadata:
     name: str
     version: str
     description: str
+    version_name: str = ""
     developer: str = DEFAULT_DEVELOPER
     email: str = DEFAULT_EMAIL
     license_type: str = DEFAULT_LICENSE
     company: str = COMPANY_NAME
+
+    @property
+    def version_display(self) -> str:
+        """Formatted version string with optional release version name."""
+        clean_name = self.version_name.strip()
+        if clean_name:
+            return f"{self.version} ({clean_name})"
+        return self.version
 
     @property
     def developer_display(self) -> str:

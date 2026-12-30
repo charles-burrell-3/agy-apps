@@ -34,6 +34,8 @@ Key capabilities:
 - **Past Playlist Runs** history associated with each grouping — displaying folder name, prefix, playlist/track counts, **date/time generated**, and **date/time updated** — with one-click support to **append** new playlists (continuing `{prefix}-{number}` numbering) directly into a previously generated playlist folder.
 - Configurable handling when the destination playlist folder already exists (reuse & clear existing playlists, reuse & append, or replace folder).
 - Live preview of the playlists and track distribution before creating anything in your library.
+- **Deduplicate Library** tab: scan your Apple Music / iTunes library in 500-track chunks with live progress to detect duplicate tracks (matching by Name/Artist/Album, Name/Artist/Album + Duration ±2s, or Name/Artist across albums), display each copy's **Grouping** and metadata, automatically mark duplicates using a configurable Keep Strategy (highest quality, most played, first/last in library), manually toggle individual copies, warn before deleting all copies of a song, and remove selected duplicate tracks in batches.
+- Built-in **Help** menu and contextual **Help** dialogs (**Overview & Quick Start**, **Grouping Playlists Guide**, and **Deduplicate Library Guide**) accessible from the menu bar, header **Help** button, or tab **Help** button.
 - Incorporates the shared **CompanyB** logo (`common/logo.png`) in the window header and app icon, plus an **About** page (accessible via the header **About** button or **Help → About**) detailing the app, version, developer, and MIT license.
 
 > Part of [agy-cb3](../../README.md).
