@@ -19,7 +19,7 @@ Charles Burrell
 deltafront@gmail.com
 
 ## Version
-`0.1.0` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (and removed as used during release). Release tags follow `gemini-usage-dashboard-{version}-{name}` (kebab-case name, e.g., `gemini-usage-dashboard-v0.1.0-the-patriarch`). See [apps/gemini-usage-dashboard/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
+`v0.1.0 (The Patriarch)` — versioned independently of the workspace and sibling apps. Upcoming release names are stored in [version-names.txt](version-names.txt) (and removed as used during release). Release tags follow `gemini-usage-dashboard-{version}-{name}` (kebab-case name, e.g., `gemini-usage-dashboard-v0.1.0-the-patriarch`). See [apps/gemini-usage-dashboard/CHANGELOG.md](CHANGELOG.md) for changes specific to this application (all changes and releases are also recorded in the master [CHANGELOG.md](../../CHANGELOG.md)).
 
 ## Purpose
 A local-first Flask web dashboard (`127.0.0.1`) for tracking usage, rate limits, subscription quotas, and spend across both the **Gemini API** (Google AI Studio / GCP-linked projects) and **Gemini Web App subscriptions** (Free, Google AI Plus, Google AI Pro, Google AI Ultra, or Custom).

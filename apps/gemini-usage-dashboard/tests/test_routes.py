@@ -6,7 +6,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from gemini_usage_dashboard import __version__
+from gemini_usage_dashboard import __version__, __version_name__
 from gemini_usage_dashboard.models import ApiModelConfig, SubscriptionQuota, db
 
 
@@ -35,6 +35,7 @@ def test_all_four_screens_health_and_company_branding(client) -> None:
         assert "data-bs-theme" in html
         assert "aboutModal" in html
         assert "helpModal" in html
+        assert __version_name__ in html
 
 
 def test_ingestion_single_and_batch_and_summary_api(client) -> None:
@@ -307,7 +308,11 @@ def test_package_version_and_changelog_exist() -> None:
     package_root = Path(__file__).resolve().parents[1]
     pyproject = tomllib.loads((package_root / "pyproject.toml").read_text(encoding="utf-8"))
     assert __version__ == pyproject["project"]["version"]
+    assert __version_name__ == "The Patriarch"
     assert (package_root / "CHANGELOG.md").is_file()
-    assert (package_root / "version-names.txt").is_file()
-    assert len((package_root / "version-names.txt").read_text(encoding="utf-8").splitlines()) == 17
+    version_names_path = package_root / "version-names.txt"
+    assert version_names_path.is_file()
+    remaining_names = version_names_path.read_text(encoding="utf-8").splitlines()
+    assert "The Patriarch" not in remaining_names
+    assert len(remaining_names) > 0
     assert (package_root.parents[1] / "CHANGELOG.md").is_file()

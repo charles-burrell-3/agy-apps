@@ -21,7 +21,6 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
-- **[gemini-usage-dashboard]** Added new Phase 1 MVP Flask web dashboard in `apps/gemini-usage-dashboard/` (SQLAlchemy + SQLite, Bootstrap 5 responsive light/dark UI, Jinja2 macros, Chart.js, CompanyB branding) tracking Gemini API usage/rate limits/spend (`POST /api/v1/usage/events` + `/batch`) and Gemini Web App subscription quotas, plus background-task `run-gemini-usage-dashboard` (auto-opening the browser with `instance/dashboard.pid` + `instance/dashboard.log`) and `stop-gemini-usage-dashboard` targets in root `Makefile`.
 - **[common]** Added `changelog_path` / `changelog_url` support and `ChangelogDialog` so `AboutDialog` displays a clickable **Changelog** link.
 - **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.2.0 (Baby Mammoth)`, `music-video-gen`: `0.2.0 (Baile Átha Cliath)`).
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
@@ -31,6 +30,14 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 - **[common]** Created shared `common` (`cb3-common`) workspace package providing the **CompanyB** logo (`common/logo.png`), MIT license (`common/LICENSE`), standardized `AboutDialog` + `install_about_menu`, and dedicated [common/CHANGELOG.md](common/CHANGELOG.md).
 - **[workspace]** Added MIT `LICENSE` at the repository root and GitHub badges across root and child READMEs.
 - **[workspace]** Comprehensive `pytest` unit test suites with >= 80% coverage enforcement per package, `ruff` linting, and `Makefile` workflow.
+
+## [gemini-usage-dashboard-v0.1.0-the-patriarch] - 2026-12-30 (The Patriarch)
+
+### Added
+- **[gemini-usage-dashboard]** Initial Phase 1 MVP Flask web dashboard in `apps/gemini-usage-dashboard/` (Flask-SQLAlchemy + SQLite, Bootstrap 5 responsive light/dark UI, reusable Jinja2 macros, Chart.js, and CompanyB branding with Help, About, and Changelog modals).
+- **[gemini-usage-dashboard]** Direct Gemini API usage ingestion (`POST /api/v1/usage/events` and atomic `/batch`), rolling 60s RPM/TPM, 10-minute spend cap, Pacific-midnight RPD with live countdowns, `429` tracking, and CSV/JSON import & export.
+- **[gemini-usage-dashboard]** Gemini Web App subscription quota tracking (5-hour rolling allowance, 7-day weekly ceiling, optional discrete counters, quick-log, Sync %, Mark Capped, and rollover archiving) plus data-driven 4-tab Settings and full JSON config backup/restore.
+- **[gemini-usage-dashboard]** Background-task CLI (`gemini-usage-dashboard`) that launches Flask detached with PID tracking (`instance/dashboard.pid`) and logs (`instance/dashboard.log`), auto-opens the browser once healthy, and supports `--stop`, `--status`, `--foreground`, and root `make run-gemini-usage-dashboard` / `make stop-gemini-usage-dashboard` targets.
 
 ## [music-video-gen-v0.2.0-baile-átha-cliath] - 2026-12-30 (Baile Átha Cliath)
 

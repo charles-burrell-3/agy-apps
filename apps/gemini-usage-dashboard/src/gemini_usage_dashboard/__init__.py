@@ -16,7 +16,7 @@ from gemini_usage_dashboard.services.alerts import evaluate_global_banners
 
 __all__ = ["__version__", "__version_name__", "create_app"]
 __version__ = "0.1.0"
-__version_name__ = ""
+__version_name__ = "The Patriarch"
 
 CHANGELOG_URL = "https://github.com/charles-burrell-3/agy-apps/blob/main/apps/gemini-usage-dashboard/CHANGELOG.md"
 
