@@ -9,7 +9,7 @@
 
 ## Workspace Structure (`uv` Workspace)
 - `pyproject.toml`: Root virtual workspace (`package = false`, `members = ["common", "apps/*"]`) + shared dev dependencies and `ruff` configuration.
-- `Makefile`: Master Makefile runnable from the repository root (`update`, `run`, `run-local-itunes-tools`, `run-music-video-gen`, `test`, `lint`, `format`, `build`, `clean`). Auto-resolves `uv` from `PATH`, `~/.local/bin/uv`, or `/opt/homebrew/bin/uv`.
+- `Makefile`: Master Makefile runnable from the repository root (`update`, `run`, `run-local-itunes-tools`, `run-music-video-gen`, `run-gemini-usage-dashboard`, `test`, `lint`, `format`, `build`, `clean`). Auto-resolves `uv` from `PATH`, `~/.local/bin/uv`, or `/opt/homebrew/bin/uv`.
 - `README.md`: Master README with GitHub Shields.io badges, Applications table (versions + links to each child app's `README.md` and `CHANGELOG.md`), Versioning & Changelogs policy, and Make Targets table.
 - `CHANGELOG.md`: Master workspace changelog recording **all** changes across the workspace, `common`, and every app under `apps/`, with links to each package's individual changelog.
 - `common/` (`cb3-common` package, independently versioned with `common/CHANGELOG.md` and `common/version-names.txt`):
@@ -24,6 +24,8 @@
 
 - `apps/music-video-gen/` (`music-video-gen` package, Python module `music_video_gen`, independently versioned with `apps/music-video-gen/CHANGELOG.md` and `apps/music-video-gen/version-names.txt`):
   - macOS desktop app (PySide6 + SQLite `ProjectRepository` + `afinfo`/`ffprobe`/`wave` audio inspection) for creating music videos from generated audio tracks; supports creating and persisting uniquely named projects (one track per project) in `apps/music-video-gen/projects.db`, selecting saved projects from the main screen with a **Project Overview** (project name, track name, length in minutes and seconds), Help dialogs & menu, and CompanyB logo + About dialog with Changelog link.
+- `apps/gemini-usage-dashboard/` (`gemini-usage-dashboard` package, Python module `gemini_usage_dashboard`, independently versioned with `apps/gemini-usage-dashboard/CHANGELOG.md` and `apps/gemini-usage-dashboard/version-names.txt`):
+  - Local-first Flask + Flask-SQLAlchemy (SQLite at `apps/gemini-usage-dashboard/instance/usage.db`) + Bootstrap 5 (light/dark themes, responsive desktop & mobile layout, Jinja2 macros, Chart.js) web dashboard tracking Gemini API usage/rate limits/spend (RPM/TPM/Pacific-midnight RPD/10-min spend cap, `POST /api/v1/usage/events` & `/batch`) and Gemini Web App subscription quotas (5-hour rolling compute allowance, 7-day weekly ceiling, quick-log, Sync %, Mark Capped, rollover history), plus CompanyB logo, Help modal, and About modal with Changelog viewer.
 
 ## Mandatory Conventions for Every App in `apps/*` (and `common/`)
 1. **Shared Branding (`cb3-common`):** Every app under `apps/` must depend on `cb3-common` (`[tool.uv.sources] cb3-common = { workspace = true }`), display the CompanyB logo (`CompanyBLogoLabel` + `apply_company_icon`), and provide an **About** page (`AppMetadata` + `AboutDialog` + `install_about_menu`) showing the app details, version, developer, and MIT license.

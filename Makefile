@@ -1,4 +1,4 @@
-.PHONY: update run run-local-itunes-tools run-music-video-gen test lint format build clean
+.PHONY: update run run-local-itunes-tools run-music-video-gen run-gemini-usage-dashboard stop-gemini-usage-dashboard test lint format build clean
 
 UV ?= $(shell command -v uv 2>/dev/null || ([ -x "$(HOME)/.local/bin/uv" ] && echo "$(HOME)/.local/bin/uv") || ([ -x "/opt/homebrew/bin/uv" ] && echo "/opt/homebrew/bin/uv") || echo uv)
 APP ?= local-itunes-tools
@@ -15,6 +15,12 @@ run-local-itunes-tools:
 
 run-music-video-gen:
 	$(UV) run --package music-video-gen music-video-gen
+
+run-gemini-usage-dashboard:
+	$(UV) run --package gemini-usage-dashboard gemini-usage-dashboard
+
+stop-gemini-usage-dashboard:
+	$(UV) run --package gemini-usage-dashboard gemini-usage-dashboard --stop
 
 test:
 	@for dir in common apps/*; do \

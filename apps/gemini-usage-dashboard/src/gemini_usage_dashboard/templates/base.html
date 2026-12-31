@@ -1,0 +1,151 @@
+{% from "macros/alerts.html" import flash_messages, threshold_banner %}
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_info.name }}{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('dashboard.company_logo') }}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('gemini-dashboard-theme') || '{{ app_settings.theme }}';
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var effective = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-bs-theme', effective);
+    })();
+  </script>
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold" href="{{ url_for('dashboard.index') }}">
+        <img src="{{ url_for('dashboard.company_logo') }}" alt="{{ app_info.company }} Logo" width="32" height="32" class="rounded border bg-white p-1">
+        <span>Gemini Usage</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'overview' %}active fw-semibold{% endif %}" href="{{ url_for('dashboard.index') }}">Overview</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'api_usage' %}active fw-semibold{% endif %}" href="{{ url_for('api_usage.index') }}">Gemini API</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'subscriptions' %}active fw-semibold{% endif %}" href="{{ url_for('subscriptions.index') }}">Web App</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_nav == 'settings' %}active fw-semibold{% endif %}" href="{{ url_for('settings.index') }}">Settings</a>
+          </li>
+        </ul>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="badge rounded-pill {% if proxy_enabled %}text-bg-success{% else %}text-bg-secondary{% endif %}" title="Phase 2 local pass-through proxy status">
+            Proxy: {% if proxy_enabled %}On{% else %}Phase 2{% endif %}
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#helpModal">Help</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#aboutModal">About</button>
+          <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-primary" aria-label="Toggle light or dark theme">Theme</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  {% if global_banners %}
+    <div class="container-fluid px-3 px-lg-4 pt-3">
+      {% for banner in global_banners %}
+        {{ threshold_banner(banner.level, banner.message) }}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main class="container-fluid px-3 px-lg-4 py-3 flex-grow-1">
+    {{ flash_messages() }}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-top py-2 px-3 px-lg-4 small text-body-secondary d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>{{ app_info.company }} • {{ app_info.name }} v{{ app_info.version_display }}</span>
+    <span>Local-first on <code>127.0.0.1</code> • Zero prompt/key persistence</span>
+  </footer>
+
+  <!-- Help Modal -->
+  <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="helpModalLabel">{{ app_info.name }} — Help</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <h6>1. Gemini API Tracking</h6>
+          <p class="small">POST token counts from your scripts or SDK wrappers to <code>POST /api/v1/usage/events</code> (or <code>/batch</code>), or log entries manually on the <strong>Gemini API</strong> tab. Cached tokens count 1:1 toward TPM and at their discounted rate toward spend and the 10-minute rolling spend cap. RPD resets at midnight Pacific Time (<code>America/Los_Angeles</code>).</p>
+          <h6>2. Gemini Web App Subscriptions</h6>
+          <p class="small">Consumer subscriptions use a rolling <strong>5-hour compute allowance</strong> and a <strong>7-day weekly ceiling</strong>. Use the weighted quick-log buttons as you work, or click <strong>Sync %</strong> to match <a href="https://gemini.google.com/settings" target="_blank" rel="noopener">Gemini Settings → Usage limits</a>.</p>
+          <h6>3. Data-Driven Settings</h6>
+          <p class="small mb-0">All model prices, rate limits, budgets, and Web App trackers can be customized on the <strong>Settings</strong> tab and backed up/restored as JSON.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal (CompanyB Branded) -->
+  <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="aboutModalLabel">About {{ app_info.name }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <img src="{{ url_for('dashboard.company_logo') }}" alt="{{ app_info.company }} Logo" width="64" height="64" class="rounded border bg-white p-1 flex-shrink-0">
+            <div>
+              <h5 class="mb-1">{{ app_info.name }}</h5>
+              <div class="fw-semibold text-body-secondary mb-1">{{ app_info.company }}</div>
+              <p class="small mb-0">Local-first web dashboard for tracking Gemini API usage, rate limits, spend, and Gemini Web App subscription allowances.</p>
+            </div>
+          </div>
+          <dl class="row small mb-3">
+            <dt class="col-sm-3">Version</dt>
+            <dd class="col-sm-9">{{ app_info.version_display }}</dd>
+            <dt class="col-sm-3">Developer</dt>
+            <dd class="col-sm-9">{{ app_info.developer }}</dd>
+            <dt class="col-sm-3">License</dt>
+            <dd class="col-sm-9">{{ app_info.license_type }}</dd>
+            <dt class="col-sm-3">Changelog</dt>
+            <dd class="col-sm-9">
+              <a href="#changelogCollapse" data-bs-toggle="collapse" role="button" aria-expanded="false">View Changelog</a>
+              ·
+              <a href="{{ app_info.changelog_url }}" target="_blank" rel="noopener">GitHub CHANGELOG.md</a>
+            </dd>
+          </dl>
+          <div class="collapse mb-3" id="changelogCollapse">
+            <div class="card card-body bg-body-tertiary">
+              <pre class="small mb-0" style="white-space: pre-wrap;">{{ app_info.changelog_text }}</pre>
+            </div>
+          </div>
+          <h6 class="small fw-semibold">License Details</h6>
+          <pre class="small border rounded p-2 bg-body-tertiary mb-0" style="max-height: 180px; overflow-y: auto; white-space: pre-wrap;">{{ app_info.license_text }}</pre>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/timers.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

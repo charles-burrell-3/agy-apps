@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% from "macros/cards.html" import rate_limit_meter %}
+{% from "macros/forms.html" import input_field %}
+{% from "macros/tables.html" import responsive_table, pagination_controls %}
+
+{% block title %}Gemini API — {{ app_info.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Gemini API Usage &amp; Rate Limits</h1>
+    <p class="small text-body-secondary mb-0">
+      Active tier: <strong>{{ app_settings.active_api_tier }}</strong> ·
+      <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Google AI Studio → Rate Limits</a>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#manualEventModal">+ Log Manual Event</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importEventsModal">Import CSV/JSON</button>
+    <a href="{{ url_for('api_usage.export_events', fmt='csv') }}" class="btn btn-sm btn-outline-secondary">Export CSV</a>
+    <a href="{{ url_for('api_usage.export_events', fmt='json') }}" class="btn btn-sm btn-outline-secondary">Export JSON</a>
+  </div>
+</div>
+
+<!-- Project-Wide 10-Min Spend Cap + RPD Reset Countdown -->
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h6 mb-0">Project-Wide Rolling 10-Minute Spend Cap &amp; Daily Reset</h2>
+      <span class="small text-body-secondary">
+        RPD resets at midnight PT ({{ rate_meters.rpd_timezone }}) in
+        <strong data-countdown-utc="{{ rate_meters.rpd_next_reset_utc }}">--:--</strong>
+        · 429 incidents today: <strong class="{% if rate_meters.rate_limited_today > 0 %}text-danger{% endif %}">{{ rate_meters.rate_limited_today }}</strong>
+      </span>
+    </div>
+    {{ rate_limit_meter(
+      "10-Minute Rolling Spend Cap",
+      rate_meters.spend_10m_usd.used,
+      rate_meters.spend_10m_usd.limit,
+      rate_meters.spend_10m_usd.pct,
+      rate_meters.spend_10m_usd.alert_level,
+      unit="$"
+    ) }}
+  </div>
+</div>
+
+<!-- Per-Model RPM / TPM / RPD Meters -->
+<div class="row g-3 mb-3">
+  {% for snap in rate_meters.models %}
+    <div class="col-12 col-md-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-semibold small">{{ snap.display_name }} <code class="ms-1">{{ snap.model_id }}</code></span>
+          <span class="badge {% if snap.alert_level == 'critical' %}text-bg-danger{% elif snap.alert_level == 'warning' %}text-bg-warning{% else %}text-bg-success{% endif %}">
+            {{ snap.alert_level|capitalize }}
+          </span>
+        </div>
+        <div class="card-body">
+          {{ rate_limit_meter("RPM (60s rolling)", snap.rpm.used, snap.rpm.limit, snap.rpm.pct, snap.rpm.alert_level) }}
+          {{ rate_limit_meter("TPM (60s rolling, cached 1:1)", snap.tpm.used, snap.tpm.limit, snap.tpm.pct, snap.tpm.alert_level) }}
+          {{ rate_limit_meter("RPD (Pacific midnight)", snap.rpd.used, snap.rpd.limit, snap.rpd.pct, snap.rpd.alert_level, countdown_utc=snap.rpd.next_reset_utc) }}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Collapsible Quick Connect Snippets -->
+<div class="card shadow-sm mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold small">Quick Connect — Direct Ingestion Snippets</span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#quickConnectBody" aria-expanded="false">Toggle Snippets</button>
+  </div>
+  <div class="collapse" id="quickConnectBody">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-12 col-lg-6">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold">curl (Direct Event Ingestion)</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-copy-target="#curlSnippet">Copy</button>
+          </div>
+          <pre id="curlSnippet" class="small border rounded p-2 bg-body-tertiary mb-0"><code>curl -X POST http://127.0.0.1:5000/api/v1/usage/events \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gemini-2.5-pro","prompt_tokens":12450,"output_tokens":1820,"thinking_tokens":640,"cached_tokens":8000,"project_tag":"my-app"}'</code></pre>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold">Python (`google-genai` SDK wrapper)</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-copy-target="#sdkSnippet">Copy</button>
+          </div>
+          <pre id="sdkSnippet" class="small border rounded p-2 bg-body-tertiary mb-0"><code>import urllib.request, json
+meta = response.usage_metadata
+payload = {
+    "model": "gemini-2.5-pro",
+    "prompt_tokens": meta.prompt_token_count or 0,
+    "output_tokens": meta.candidates_token_count or 0,
+    "thinking_tokens": getattr(meta, "thoughts_token_count", 0) or 0,
+    "cached_tokens": getattr(meta, "cached_content_token_count", 0) or 0,
+    "project_tag": "my-app",
+}
+req = urllib.request.Request(
+    "http://127.0.0.1:5000/api/v1/usage/events",
+    data=json.dumps(payload).encode(),
+    headers={"Content-Type": "application/json"},
+)
+urllib.request.urlopen(req)</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filterable Paginated Activity Log -->
+<div class="card shadow-sm">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold small">Activity Log ({{ "{:,}".format(total_events) }} events)</span>
+    <form method="get" action="{{ url_for('api_usage.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+      <select name="model" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="all">All models</option>
+        {% for m in models %}
+          <option value="{{ m }}" {% if filters.model == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <select name="project" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="all">All projects</option>
+        {% for p in projects %}
+          <option value="{{ p }}" {% if filters.project == p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+      <select name="source" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="all">All sources</option>
+        {% for s in ['sdk', 'proxy', 'manual', 'import', 'gcp'] %}
+          <option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-check form-check-inline mb-0 small">
+        <input class="form-check-input" type="checkbox" id="only429Check" name="only_429" value="1" {% if filters.only_429 %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label" for="only429Check">429s only</label>
+      </div>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    {% call responsive_table(['Time (UTC)', 'Model', 'Project', 'Source', 'Prompt', 'Cached', 'Out+Think', 'Cost', 'Status']) %}
+      {% if events %}
+        {% for ev in events %}
+          <tr class="small">
+            <td class="text-nowrap">{{ ev.timestamp_utc.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td>
+              <code>{{ ev.model }}</code>
+              {% if ev.pricing_unknown %}<span class="badge text-bg-warning ms-1">Unpriced</span>{% endif %}
+            </td>
+            <td>{{ ev.project_tag }}</td>
+            <td><span class="badge text-bg-secondary">{{ ev.source }}</span></td>
+            <td>{{ "{:,}".format(ev.prompt_tokens) }}</td>
+            <td>{{ "{:,}".format(ev.cached_tokens) }}</td>
+            <td>{{ "{:,}".format(ev.output_tokens + ev.thinking_tokens) }}</td>
+            <td>${{ "%.5f"|format(ev.estimated_cost_usd) }}</td>
+            <td>
+              <span class="badge {% if ev.is_rate_limited %}text-bg-danger{% elif ev.http_status >= 400 %}text-bg-warning{% else %}text-bg-success{% endif %}">
+                {{ ev.http_status }}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="9" class="text-center text-body-secondary py-4 small">No matching events yet.</td>
+        </tr>
+      {% endif %}
+    {% endcall %}
+  </div>
+  {% if total_pages > 1 %}
+    <div class="card-footer">
+      {{ pagination_controls(page, total_pages, 'api_usage.index', {'model': filters.model, 'project': filters.project, 'source': filters.source, 'only_429': '1' if filters.only_429 else ''}) }}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Manual Event Modal -->
+<div class="modal fade" id="manualEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('api_usage.create_manual_event') }}" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Log Manual API Usage Event</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {{ input_field("model", "Model ID", value="gemini-2.5-pro", required=True) }}
+        {{ input_field("project_tag", "Project Tag", value="default") }}
+        <div class="row g-2">
+          <div class="col-6">{{ input_field("prompt_tokens", "Prompt Tokens", value="1000", type="number", min_val="0") }}</div>
+          <div class="col-6">{{ input_field("output_tokens", "Output Tokens", value="250", type="number", min_val="0") }}</div>
+          <div class="col-6">{{ input_field("thinking_tokens", "Thinking Tokens", value="0", type="number", min_val="0") }}</div>
+          <div class="col-6">{{ input_field("cached_tokens", "Cached Tokens", value="0", type="number", min_val="0") }}</div>
+          <div class="col-6">{{ input_field("http_status", "HTTP Status", value="200", type="number", min_val="100", max_val="599") }}</div>
+          <div class="col-6">{{ input_field("latency_ms", "Latency (ms)", value="", type="number", min_val="0") }}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Save Event</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Import Events Modal -->
+<div class="modal fade" id="importEventsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('api_usage.import_events') }}" enctype="multipart/form-data" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Import Usage Events (CSV / JSON)</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="importFormat">Format</label>
+          <select id="importFormat" name="format" class="form-select form-select-sm">
+            <option value="json">JSON</option>
+            <option value="csv">CSV</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="importFile">Upload File</label>
+          <input id="importFile" name="file" type="file" accept=".json,.csv" class="form-control form-control-sm">
+        </div>
+        <div class="mb-0">
+          <label class="form-label small fw-semibold" for="importText">Or Paste Payload</label>
+          <textarea id="importText" name="payload_text" rows="5" class="form-control form-control-sm" placeholder='{"events": [{"model": "gemini-2.5-flash", "prompt_tokens": 500, "output_tokens": 120}]}'></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Import</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

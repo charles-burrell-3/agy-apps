@@ -37,6 +37,7 @@ coverage.xml
 .mypy_cache/
 
 # Local app databases
+instance/
 *.db
 *.db-shm
 *.db-wal

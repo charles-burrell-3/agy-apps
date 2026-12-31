@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# On Apple Silicon, if invoked from an x86_64 git binary (Rosetta), re-exec natively
+# under arm64 so universal2 Python matches arm64 wheels installed by uv.
+if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" != "arm64" ]] && \
+   [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then
+    exec arch -arm64 /usr/bin/env bash "$0" "$@"
+fi
+
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
