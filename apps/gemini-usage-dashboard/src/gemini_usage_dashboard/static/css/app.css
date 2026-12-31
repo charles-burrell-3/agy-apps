@@ -1,0 +1,24 @@
+/* Minimal custom CSS built on Bootstrap 5 CSS variables for light & dark themes */
+
+.quick-log-btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-container {
+  position: relative;
+  height: 260px;
+  width: 100%;
+}
+
+[data-bs-theme="dark"] .table-light {
+  --bs-table-bg: var(--bs-tertiary-bg);
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-border-color: var(--bs-border-color);
+}
+
+code {
+  color: var(--bs-code-color);
+}

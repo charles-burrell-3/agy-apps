@@ -1,0 +1,129 @@
+{# Reusable KPI, rate-limit meter, and Web App quota tracker cards #}
+
+{% macro level_badge_class(level) -%}
+  {%- if level == 'critical' -%}text-bg-danger
+  {%- elif level == 'warning' -%}text-bg-warning
+  {%- else -%}text-bg-success{%- endif -%}
+{%- endmacro %}
+
+{% macro level_bar_class(level) -%}
+  {%- if level == 'critical' -%}bg-danger
+  {%- elif level == 'warning' -%}bg-warning
+  {%- else -%}bg-primary{%- endif -%}
+{%- endmacro %}
+
+{% macro kpi_card(title, value, subtitle="", badge_text="", badge_level="normal") %}
+<div class="card h-100 shadow-sm">
+  <div class="card-body d-flex flex-column justify-content-between">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <span class="text-body-secondary small fw-semibold text-uppercase">{{ title }}</span>
+      {% if badge_text %}
+        <span class="badge {{ level_badge_class(badge_level) }}">{{ badge_text }}</span>
+      {% endif %}
+    </div>
+    <div class="fs-3 fw-bold mb-1">{{ value }}</div>
+    {% if subtitle %}
+      <div class="small text-body-secondary">{{ subtitle }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro rate_limit_meter(label, used, limit, pct, alert_level="normal", unit="", countdown_utc="") %}
+<div class="mb-3">
+  <div class="d-flex justify-content-between align-items-center small mb-1 flex-wrap gap-1">
+    <span class="fw-semibold">{{ label }}</span>
+    <span class="text-body-secondary">
+      {% if unit == '$' %}
+        ${{ "%.4f"|format(used) }}
+        {% if limit is not none %} / ${{ "%.2f"|format(limit) }} ({{ "%.1f"|format(pct or 0) }}%){% else %} · No cap{% endif %}
+      {% else %}
+        {{ "{:,}".format(used) }}
+        {% if limit is not none %} / {{ "{:,}".format(limit) }} ({{ "%.1f"|format(pct or 0) }}%){% else %} · No cap{% endif %}
+      {% endif %}
+      {% if countdown_utc %}
+        · Resets in <span class="fw-semibold" data-countdown-utc="{{ countdown_utc }}">--:--</span>
+      {% endif %}
+    </span>
+  </div>
+  {% if limit is not none %}
+    <div class="progress" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ (pct or 0)|round(1) }}" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
+      <div class="progress-bar {{ level_bar_class(alert_level) }}" style="width: {{ [pct or 0, 100]|min }}%"></div>
+    </div>
+  {% else %}
+    <div class="progress" style="height: 6px;">
+      <div class="progress-bar bg-secondary opacity-25" style="width: 100%"></div>
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro quota_tracker_card(quota, compact=False) %}
+<div class="card h-100 shadow-sm quota-card" data-quota-id="{{ quota.id }}" data-quota-unit="{{ quota.unit }}" data-quota-limit="{{ quota.limit_value }}">
+  <div class="card-body d-flex flex-column gap-2">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div>
+        <h6 class="card-title mb-0">{{ quota.name }}</h6>
+        <small class="text-body-secondary">
+          {% if quota.window_type == 'rolling_hours' %}Rolling {{ quota.window_value }}h
+          {% elif quota.window_type == 'rolling_days' %}Rolling {{ quota.window_value }}d
+          {% elif quota.window_type == 'daily' %}Daily reset
+          {% else %}Monthly reset{% endif %}
+          · Resets in <span class="fw-semibold quota-countdown" data-countdown-utc="{{ quota.next_reset_utc }}">--:--</span>
+        </small>
+      </div>
+      <span class="badge quota-alert-badge {{ level_badge_class(quota.alert_level) }}">{{ quota.alert_level|capitalize }}</span>
+    </div>
+
+    <div>
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="fw-semibold quota-value-text">
+          {% if quota.unit == 'percent' %}
+            {{ "%.0f"|format(quota.used_value) }}% / {{ "%.0f"|format(quota.limit_value) }}%
+          {% else %}
+            {{ "%.0f"|format(quota.used_value) }} / {{ "%.0f"|format(quota.limit_value) }}
+          {% endif %}
+        </span>
+        <span class="text-body-secondary quota-pct-text">{{ "%.1f"|format(quota.pct) }}%</span>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div class="progress-bar quota-progress-bar {{ level_bar_class(quota.alert_level) }}" style="width: {{ [quota.pct, 100]|min }}%"></div>
+      </div>
+    </div>
+
+    {% if quota.quick_increments %}
+      <div class="d-flex flex-wrap gap-2 mt-1">
+        {% for inc in quota.quick_increments %}
+          <button
+            type="button"
+            class="btn btn-sm {% if inc.delta < 0 %}btn-outline-secondary{% else %}btn-outline-primary{% endif %} quick-log-btn"
+            data-quota-adjust="{{ quota.id }}"
+            data-delta="{{ inc.delta }}"
+            data-note="{{ inc.label }}">
+            {{ inc.label }}
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if not compact %}
+      <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top mt-auto">
+        <div class="input-group input-group-sm" style="max-width: 190px;">
+          <input
+            type="number"
+            step="1"
+            min="0"
+            max="{{ quota.limit_value }}"
+            class="form-control quota-sync-input"
+            placeholder="{% if quota.unit == 'percent' %}Sync %{% else %}Set count{% endif %}"
+            aria-label="Sync value for {{ quota.name }}">
+          <button type="button" class="btn btn-outline-success quota-sync-btn" data-quota-sync="{{ quota.id }}">Sync</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-auto quota-cap-btn" data-quota-cap="{{ quota.id }}">
+          Mark Capped ({% if quota.unit == 'percent' %}100%{% else %}{{ "%.0f"|format(quota.limit_value) }}{% endif %})
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

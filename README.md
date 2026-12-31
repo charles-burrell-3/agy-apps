@@ -26,6 +26,7 @@ A multi-app repository (`uv` workspace) housing desktop utilities for managing a
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Local iTunes Tools** (`local-itunes-tools`) | `0.2.0` (`Baby Mammoth`) | Reads track groupings from Apple Music / iTunes, splits tracks into `n` temporary playlists (`{prefix}-{number}`) inside a playlist folder (with incremental newly-added-only and append-to-run history), includes a dedicated **Deduplicate Library** tab to find and remove duplicate tracks, and displays the CompanyB logo and About page. | `make run-local-itunes-tools` (or `make run APP=local-itunes-tools`) | [README](apps/local-itunes-tools/README.md) | [CHANGELOG](apps/local-itunes-tools/CHANGELOG.md) |
 | **Music Video Generator** (`music-video-gen`) | `0.2.0` (`Baile Átha Cliath`) | Desktop application for creating music videos from generated audio tracks; creates and persists uniquely named projects (one audio track per project) in SQLite, displays a selectable project list and **Project Overview** (project name, track name, and length in minutes and seconds), and includes Help dialogs, CompanyB branding, and an About dialog with Changelog link. | `make run-music-video-gen` (or `make run APP=music-video-gen`) | [README](apps/music-video-gen/README.md) | [CHANGELOG](apps/music-video-gen/CHANGELOG.md) |
+| **Gemini Usage & Limits Dashboard** (`gemini-usage-dashboard`) | `0.1.0` | Local-first Flask + SQLAlchemy + Bootstrap 5 web dashboard tracking Gemini API usage, rate limits (RPM/TPM/RPD/10-min spend cap), and Gemini Web App subscription quotas with light/dark themes, Chart.js visualizations, and CompanyB branding. | `make run-gemini-usage-dashboard` (or `make run APP=gemini-usage-dashboard`) | [README](apps/gemini-usage-dashboard/README.md) | [CHANGELOG](apps/gemini-usage-dashboard/CHANGELOG.md) |
 
 ## Shared Packages & Branding
 
@@ -38,6 +39,7 @@ Each package in this workspace — `common` (`cb3-common`) and every application
 - `cb3-common` changelog: [common/CHANGELOG.md](common/CHANGELOG.md) (version names: [common/version-names.txt](common/version-names.txt))
 - `local-itunes-tools` changelog: [apps/local-itunes-tools/CHANGELOG.md](apps/local-itunes-tools/CHANGELOG.md) (version names: [apps/local-itunes-tools/version-names.txt](apps/local-itunes-tools/version-names.txt))
 - `music-video-gen` changelog: [apps/music-video-gen/CHANGELOG.md](apps/music-video-gen/CHANGELOG.md) (version names: [apps/music-video-gen/version-names.txt](apps/music-video-gen/version-names.txt))
+- `gemini-usage-dashboard` changelog: [apps/gemini-usage-dashboard/CHANGELOG.md](apps/gemini-usage-dashboard/CHANGELOG.md) (version names: [apps/gemini-usage-dashboard/version-names.txt](apps/gemini-usage-dashboard/version-names.txt))
 
 ### Release & Tagging Convention
 When tagging and releasing an app (or `common`):
@@ -74,10 +76,12 @@ make run
 # Run a specific app by target
 make run-local-itunes-tools
 make run-music-video-gen
+make run-gemini-usage-dashboard
 
 # Or pass any app name via APP=<app-name>
 make run APP=local-itunes-tools
 make run APP=music-video-gen
+make run APP=gemini-usage-dashboard
 ```
 
 ### Adding a New App
@@ -97,6 +101,8 @@ make run APP=music-video-gen
 | `run` | Launch an app from the root directory (defaults to `APP=local-itunes-tools`; override with `make run APP=<app>`) |
 | `run-local-itunes-tools` | Launch the Local iTunes Tools desktop app from the root directory |
 | `run-music-video-gen` | Launch the Music Video Generator desktop app from the root directory |
+| `run-gemini-usage-dashboard` | Start the Gemini Usage & Limits Dashboard Flask web app on `127.0.0.1:5000` in the background and open it in the browser |
+| `stop-gemini-usage-dashboard` | Stop the running background Gemini Usage & Limits Dashboard server |
 | `test` | Run every app's `pytest` unit test suite with a minimum 80% code coverage requirement per app |
 | `lint` | Run `ruff` static analysis and formatting checks across all apps |
 | `format` | Auto-fix lint issues and format code across all apps using `ruff` |

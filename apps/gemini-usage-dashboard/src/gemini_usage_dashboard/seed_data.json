@@ -1,0 +1,178 @@
+{
+  "api_tiers": [
+    {"id": "free", "label": "Free Tier", "spend_cap_10m_usd": null},
+    {"id": "tier_1", "label": "Tier 1 ($10 / 10 min)", "spend_cap_10m_usd": 10.0},
+    {"id": "tier_2", "label": "Tier 2 ($200 / 10 min)", "spend_cap_10m_usd": 200.0},
+    {"id": "tier_3", "label": "Tier 3 ($200 / 10 min)", "spend_cap_10m_usd": 200.0},
+    {"id": "custom", "label": "Custom", "spend_cap_10m_usd": null}
+  ],
+  "subscription_plans": [
+    {"name": "Free", "monthly_fee_usd": 0.0, "multiplier": "1x"},
+    {"name": "Google AI Plus", "monthly_fee_usd": 4.99, "multiplier": "2x"},
+    {"name": "Google AI Pro", "monthly_fee_usd": 19.99, "multiplier": "4x"},
+    {"name": "Google AI Ultra", "monthly_fee_usd": 99.99, "multiplier": "5x-20x Pro"},
+    {"name": "Custom", "monthly_fee_usd": 0.0, "multiplier": "Custom"}
+  ],
+  "default_settings": {
+    "active_api_tier": "tier_1",
+    "spend_cap_10m_usd": 10.0,
+    "monthly_api_budget_usd": 25.0,
+    "billing_cycle_reset_day": 1,
+    "subscription_plan_name": "Google AI Pro",
+    "subscription_monthly_fee_usd": 19.99,
+    "warning_threshold_pct": 70.0,
+    "critical_threshold_pct": 90.0,
+    "api_rpd_timezone": "America/Los_Angeles",
+    "display_timezone": "America/Los_Angeles",
+    "webhook_url": null,
+    "theme": "auto"
+  },
+  "starter_models": [
+    {
+      "model_id": "gemini-2.5-pro",
+      "display_name": "Gemini 2.5 Pro",
+      "tier": "tier_1",
+      "rpm_limit": 150,
+      "tpm_limit": 2000000,
+      "rpd_limit": 1000,
+      "input_price_per_1m": 1.25,
+      "output_price_per_1m": 10.0,
+      "thinking_price_per_1m": 10.0,
+      "cached_price_per_1m": 0.3125,
+      "long_context_threshold_tokens": 200000,
+      "long_context_input_price_per_1m": 2.5,
+      "long_context_output_price_per_1m": 15.0,
+      "enabled": true
+    },
+    {
+      "model_id": "gemini-2.5-flash",
+      "display_name": "Gemini 2.5 Flash",
+      "tier": "tier_1",
+      "rpm_limit": 1000,
+      "tpm_limit": 1000000,
+      "rpd_limit": 10000,
+      "input_price_per_1m": 0.3,
+      "output_price_per_1m": 2.5,
+      "thinking_price_per_1m": 2.5,
+      "cached_price_per_1m": 0.075,
+      "long_context_threshold_tokens": null,
+      "long_context_input_price_per_1m": null,
+      "long_context_output_price_per_1m": null,
+      "enabled": true
+    },
+    {
+      "model_id": "gemini-2.5-flash-lite",
+      "display_name": "Gemini 2.5 Flash-Lite",
+      "tier": "tier_1",
+      "rpm_limit": 4000,
+      "tpm_limit": 4000000,
+      "rpd_limit": null,
+      "input_price_per_1m": 0.1,
+      "output_price_per_1m": 0.4,
+      "thinking_price_per_1m": 0.4,
+      "cached_price_per_1m": 0.025,
+      "long_context_threshold_tokens": null,
+      "long_context_input_price_per_1m": null,
+      "long_context_output_price_per_1m": null,
+      "enabled": true
+    },
+    {
+      "model_id": "gemini-embedding-001",
+      "display_name": "Gemini Embedding 001",
+      "tier": "tier_1",
+      "rpm_limit": 3000,
+      "tpm_limit": 1000000,
+      "rpd_limit": null,
+      "input_price_per_1m": 0.15,
+      "output_price_per_1m": 0.0,
+      "thinking_price_per_1m": null,
+      "cached_price_per_1m": 0.0,
+      "long_context_threshold_tokens": null,
+      "long_context_input_price_per_1m": null,
+      "long_context_output_price_per_1m": null,
+      "enabled": true
+    }
+  ],
+  "starter_quotas": [
+    {
+      "name": "5-Hour Compute Allowance",
+      "unit": "percent",
+      "limit_value": 100.0,
+      "window_type": "rolling_hours",
+      "window_value": 5,
+      "reset_timezone": "UTC",
+      "reset_hour": null,
+      "enabled": true,
+      "sort_order": 1,
+      "quick_increments": [
+        {"label": "+1% Short Prompt", "delta": 1},
+        {"label": "+3% Long Chat/File", "delta": 3},
+        {"label": "+10% Deep Research", "delta": 10},
+        {"label": "+10% Image/Video", "delta": 10},
+        {"label": "-1% Undo", "delta": -1}
+      ]
+    },
+    {
+      "name": "Weekly Compute Ceiling",
+      "unit": "percent",
+      "limit_value": 100.0,
+      "window_type": "rolling_days",
+      "window_value": 7,
+      "reset_timezone": "UTC",
+      "reset_hour": null,
+      "enabled": true,
+      "sort_order": 2,
+      "quick_increments": [
+        {"label": "+1%", "delta": 1},
+        {"label": "+5%", "delta": 5},
+        {"label": "-1% Undo", "delta": -1}
+      ]
+    },
+    {
+      "name": "Deep Research Runs",
+      "unit": "count",
+      "limit_value": 20.0,
+      "window_type": "rolling_days",
+      "window_value": 7,
+      "reset_timezone": "UTC",
+      "reset_hour": null,
+      "enabled": false,
+      "sort_order": 3,
+      "quick_increments": [
+        {"label": "+1 Run", "delta": 1},
+        {"label": "-1 Undo", "delta": -1}
+      ]
+    },
+    {
+      "name": "Image Generations (Imagen)",
+      "unit": "count",
+      "limit_value": 100.0,
+      "window_type": "daily",
+      "window_value": 1,
+      "reset_timezone": "America/Los_Angeles",
+      "reset_hour": 0,
+      "enabled": false,
+      "sort_order": 4,
+      "quick_increments": [
+        {"label": "+1 Image", "delta": 1},
+        {"label": "+4 Batch", "delta": 4},
+        {"label": "-1 Undo", "delta": -1}
+      ]
+    },
+    {
+      "name": "Video Generations (Veo)",
+      "unit": "count",
+      "limit_value": 10.0,
+      "window_type": "rolling_days",
+      "window_value": 7,
+      "reset_timezone": "UTC",
+      "reset_hour": null,
+      "enabled": false,
+      "sort_order": 5,
+      "quick_increments": [
+        {"label": "+1 Video", "delta": 1},
+        {"label": "-1 Undo", "delta": -1}
+      ]
+    }
+  ]
+}

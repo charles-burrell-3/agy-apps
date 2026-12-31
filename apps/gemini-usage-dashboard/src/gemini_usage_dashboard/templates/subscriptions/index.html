@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros/cards.html" import quota_tracker_card %}
+{% from "macros/forms.html" import input_field, select_field %}
+{% from "macros/tables.html" import responsive_table %}
+
+{% block title %}Web App Subscriptions — {{ app_info.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Gemini Web App Subscriptions</h1>
+    <p class="small text-body-secondary mb-0">
+      Active plan: <span class="badge text-bg-primary">{{ app_settings.subscription_plan_name }} (${{ "%.2f"|format(app_settings.subscription_monthly_fee_usd) }}/mo)</span>
+      · <a href="https://gemini.google.com/settings" target="_blank" rel="noopener">Open Gemini Settings → Usage limits</a>
+    </p>
+  </div>
+  <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addTrackerModal">+ Add Tracker</button>
+</div>
+
+<!-- Primary Compute Allowance Meters (5-Hour & Weekly) -->
+<h2 class="h6 text-body-secondary text-uppercase mb-2">Compute Allowance Meters</h2>
+<div class="row g-3 mb-4">
+  {% if primary_quotas %}
+    {% for quota in primary_quotas %}
+      <div class="col-12 col-lg-6">
+        {{ quota_tracker_card(quota) }}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="col-12">
+      <div class="alert alert-info small">No compute percentage trackers enabled. Enable or restore starter trackers in <a href="{{ url_for('settings.index', tab='subscriptions') }}">Settings</a>.</div>
+    </div>
+  {% endif %}
+</div>
+
+{% if discrete_quotas %}
+  <h2 class="h6 text-body-secondary text-uppercase mb-2">Optional Activity Counters</h2>
+  <div class="row g-3 mb-4">
+    {% for quota in discrete_quotas %}
+      <div class="col-12 col-md-6 col-xl-4">
+        {{ quota_tracker_card(quota) }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Rollover History -->
+<div class="card shadow-sm">
+  <div class="card-header">
+    <span class="fw-semibold small">Rollover Window History</span>
+  </div>
+  <div class="card-body p-0">
+    {% call responsive_table(['Tracker', 'Window Start (UTC)', 'Window End (UTC)', 'Peak Usage', 'Limit', 'Adjustments']) %}
+      {% if history_rows %}
+        {% for hist, quota_name, unit in history_rows %}
+          <tr class="small">
+            <td class="fw-semibold">{{ quota_name }}</td>
+            <td>{{ hist.window_start_utc.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ hist.window_end_utc.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{% if unit == 'percent' %}{{ "%.0f"|format(hist.peak_value) }}%{% else %}{{ "%.0f"|format(hist.peak_value) }}{% endif %}</td>
+            <td>{% if unit == 'percent' %}{{ "%.0f"|format(hist.limit_value) }}%{% else %}{{ "%.0f"|format(hist.limit_value) }}{% endif %}</td>
+            <td>{{ hist.adjustment_count }}</td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="6" class="text-center text-body-secondary py-4 small">
+            Completed windows with recorded activity will be archived here automatically when their reset timer expires.
+          </td>
+        </tr>
+      {% endif %}
+    {% endcall %}
+  </div>
+</div>
+
+<!-- Add Custom Tracker Modal -->
+<div class="modal fade" id="addTrackerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('subscriptions.create_quota') }}" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Custom Web App Tracker</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {{ input_field("name", "Tracker Name", placeholder="e.g. NotebookLM Audio Overviews", required=True) }}
+        <div class="row g-2">
+          <div class="col-6">
+            {{ select_field("unit", "Unit", [("count", "Count"), ("percent", "Percent (%)")], selected="count") }}
+          </div>
+          <div class="col-6">
+            {{ input_field("limit_value", "Limit Value", value="20", type="number", step="1", min_val="1", required=True) }}
+          </div>
+          <div class="col-6">
+            {{ select_field("window_type", "Window Type", [("rolling_hours", "Rolling Hours"), ("rolling_days", "Rolling Days"), ("daily", "Daily"), ("monthly", "Monthly")], selected="rolling_days") }}
+          </div>
+          <div class="col-6">
+            {{ input_field("window_value", "Window Size", value="7", type="number", min_val="1", required=True) }}
+          </div>
+        </div>
+        {{ input_field("reset_timezone", "Timezone", value="UTC") }}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Add Tracker</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

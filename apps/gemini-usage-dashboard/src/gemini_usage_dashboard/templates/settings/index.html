@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import input_field, select_field, submit_bar %}
+{% from "macros/tables.html" import responsive_table %}
+
+{% block title %}Settings — {{ app_info.name }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <h1 class="h4 mb-0">Settings</h1>
+  <p class="small text-body-secondary mb-0">All models, token prices, rate limits, budgets, and Web App trackers are data-driven and editable here.</p>
+</div>
+
+<ul class="nav nav-tabs mb-3" id="settingsTabs" role="tablist">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'models' %}active{% endif %}" href="{{ url_for('settings.index', tab='models') }}">API Models &amp; Pricing</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'budgets' %}active{% endif %}" href="{{ url_for('settings.index', tab='budgets') }}">Budgets, Tiers &amp; Alerts</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'subscriptions' %}active{% endif %}" href="{{ url_for('settings.index', tab='subscriptions') }}">Web App Plan &amp; Trackers</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'data' %}active{% endif %}" href="{{ url_for('settings.index', tab='data') }}">Data &amp; Presets</a>
+  </li>
+</ul>
+
+{% if active_tab == 'models' %}
+  {% if unknown_models %}
+    <div class="alert alert-warning small">
+      <strong>Unconfigured Models Detected:</strong>
+      {% for um in unknown_models %}
+        <code class="me-2">{{ um }}</code>
+      {% endfor %}
+      Add them below to calculate accurate spend and rate-limit percentages.
+    </div>
+  {% endif %}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold small">Add or Update Model Pricing &amp; Limits</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('settings.upsert_model') }}">
+        <div class="row g-2">
+          <div class="col-12 col-md-4">{{ input_field("model_id", "Model ID", value=unknown_models[0] if unknown_models else "", placeholder="gemini-2.5-pro", required=True) }}</div>
+          <div class="col-12 col-md-4">{{ input_field("display_name", "Display Name", placeholder="Gemini 2.5 Pro") }}</div>
+          <div class="col-12 col-md-4">{{ select_field("tier", "Tier", api_tier_options, selected=settings.active_api_tier) }}</div>
+          <div class="col-6 col-md-2">{{ input_field("rpm_limit", "RPM Limit", type="number", min_val="1") }}</div>
+          <div class="col-6 col-md-2">{{ input_field("tpm_limit", "TPM Limit", type="number", min_val="1") }}</div>
+          <div class="col-6 col-md-2">{{ input_field("rpd_limit", "RPD Limit", type="number", min_val="1") }}</div>
+          <div class="col-6 col-md-2">{{ input_field("input_price_per_1m", "Input $/1M", value="0.0", type="number", step="0.0001", min_val="0") }}</div>
+          <div class="col-6 col-md-2">{{ input_field("output_price_per_1m", "Output $/1M", value="0.0", type="number", step="0.0001", min_val="0") }}</div>
+          <div class="col-6 col-md-2">{{ input_field("cached_price_per_1m", "Cached $/1M", value="0.0", type="number", step="0.0001", min_val="0") }}</div>
+          <div class="col-6 col-md-3">{{ input_field("thinking_price_per_1m", "Thinking $/1M (opt)", type="number", step="0.0001", min_val="0") }}</div>
+          <div class="col-6 col-md-3">{{ input_field("long_context_threshold_tokens", "Long-Ctx Threshold", type="number", min_val="1") }}</div>
+          <div class="col-6 col-md-3">{{ input_field("long_context_input_price_per_1m", "Long-Ctx In $/1M", type="number", step="0.0001", min_val="0") }}</div>
+          <div class="col-6 col-md-3">{{ input_field("long_context_output_price_per_1m", "Long-Ctx Out $/1M", type="number", step="0.0001", min_val="0") }}</div>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="modelEnabled" name="enabled" checked>
+          <label class="form-check-label small" for="modelEnabled">Show on rate-limit dashboard</label>
+        </div>
+        {{ submit_bar("Save Model") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-semibold small">Configured Models ({{ models|length }})</div>
+    <div class="card-body p-0">
+      {% call responsive_table(['Model ID', 'Display Name', 'RPM', 'TPM', 'RPD', 'In $/1M', 'Out $/1M', 'Cached $/1M', 'Actions']) %}
+        {% for m in models %}
+          <tr class="small">
+            <td><code>{{ m.model_id }}</code></td>
+            <td>{{ m.display_name }}</td>
+            <td>{{ "{:,}".format(m.rpm_limit) if m.rpm_limit else "—" }}</td>
+            <td>{{ "{:,}".format(m.tpm_limit) if m.tpm_limit else "—" }}</td>
+            <td>{{ "{:,}".format(m.rpd_limit) if m.rpd_limit else "—" }}</td>
+            <td>${{ "%.4f"|format(m.input_price_per_1m) }}</td>
+            <td>${{ "%.4f"|format(m.output_price_per_1m) }}</td>
+            <td>${{ "%.4f"|format(m.cached_price_per_1m) }}</td>
+            <td>
+              <form method="post" action="{{ url_for('settings.delete_model', model_id=m.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      {% endcall %}
+    </div>
+  </div>
+
+{% elif active_tab == 'budgets' %}
+  <div class="card shadow-sm">
+    <div class="card-header fw-semibold small">Budgets, Tiers &amp; Alert Thresholds</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('settings.update_general_settings') }}">
+        <div class="row g-3">
+          <div class="col-12 col-md-4">{{ select_field("active_api_tier", "Active API Tier", api_tier_options, selected=settings.active_api_tier) }}</div>
+          <div class="col-12 col-md-4">{{ input_field("spend_cap_10m_usd", "10-Min Spend Cap ($ USD)", value=settings.spend_cap_10m_usd, type="number", step="0.01", min_val="0", help_text="Leave blank for Free/uncapped.") }}</div>
+          <div class="col-12 col-md-4">{{ input_field("monthly_api_budget_usd", "Monthly API Budget ($ USD)", value=settings.monthly_api_budget_usd, type="number", step="0.01", min_val="0") }}</div>
+          <div class="col-12 col-md-4">{{ input_field("billing_cycle_reset_day", "Billing Cycle Reset Day (1-28)", value=settings.billing_cycle_reset_day, type="number", min_val="1", max_val="28") }}</div>
+          <div class="col-12 col-md-4">{{ input_field("warning_threshold_pct", "Warning Threshold (%)", value=settings.warning_threshold_pct, type="number", step="1", min_val="1", max_val="100") }}</div>
+          <div class="col-12 col-md-4">{{ input_field("critical_threshold_pct", "Critical Threshold (%)", value=settings.critical_threshold_pct, type="number", step="1", min_val="1", max_val="100") }}</div>
+          <div class="col-12 col-md-4">{{ input_field("api_rpd_timezone", "API RPD Timezone", value=settings.api_rpd_timezone) }}</div>
+          <div class="col-12 col-md-4">{{ input_field("display_timezone", "Display Timezone", value=settings.display_timezone) }}</div>
+          <div class="col-12 col-md-4">{{ select_field("theme", "Default Theme", [("auto", "Auto (OS)"), ("light", "Light"), ("dark", "Dark")], selected=settings.theme) }}</div>
+          <div class="col-12">{{ input_field("webhook_url", "Optional Alert Webhook URL", value=settings.webhook_url, placeholder="https://...") }}</div>
+        </div>
+        {{ submit_bar("Save Settings") }}
+      </form>
+    </div>
+  </div>
+
+{% elif active_tab == 'subscriptions' %}
+  <div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold small">Active Gemini Web App Plan</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('settings.update_subscription_plan') }}">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            {{ select_field("subscription_plan_name", "Plan Preset", subscription_plan_options, selected=settings.subscription_plan_name) }}
+          </div>
+          <div class="col-12 col-md-6">
+            {{ input_field("subscription_monthly_fee_usd", "Monthly Fee ($ USD)", value=settings.subscription_monthly_fee_usd, type="number", step="0.01", min_val="0") }}
+          </div>
+        </div>
+        {{ submit_bar("Save Plan") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header fw-semibold small">Web App Quota Trackers ({{ quotas|length }})</div>
+    <div class="card-body p-0">
+      {% call responsive_table(['Name', 'Unit', 'Window', 'Limit', 'Enabled', 'Actions']) %}
+        {% for q in quotas %}
+          <tr class="small">
+            <td class="fw-semibold">{{ q.name }}</td>
+            <td>{{ q.unit }}</td>
+            <td>{{ q.window_type }} ({{ q.window_value }})</td>
+            <td colspan="2">
+              <form method="post" action="{{ url_for('settings.update_quota_settings', quota_id=q.id) }}" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="number" name="limit_value" value="{{ q.limit_value }}" step="1" min="1" class="form-control form-control-sm" style="width: 90px;" aria-label="Limit for {{ q.name }}">
+                <input type="hidden" name="window_value" value="{{ q.window_value }}">
+                <div class="form-check mb-0">
+                  <input class="form-check-input" type="checkbox" name="enabled" id="q_en_{{ q.id }}" {% if q.enabled %}checked{% endif %}>
+                  <label class="form-check-label" for="q_en_{{ q.id }}">Enabled</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('settings.delete_quota', quota_id=q.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      {% endcall %}
+    </div>
+  </div>
+
+{% else %}
+  <div class="row g-3">
+    <div class="col-12 col-md-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-header fw-semibold small">Starter Presets</div>
+        <div class="card-body">
+          <p class="small text-body-secondary">Non-destructively add any missing starter Gemini API models or Web App quota trackers without overwriting your existing edits.</p>
+          <form method="post" action="{{ url_for('settings.restore_starter_presets') }}">
+            <button type="submit" class="btn btn-sm btn-primary">Add Missing Starter Presets</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-header fw-semibold small">Export / Import Full Configuration (JSON)</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <a href="{{ url_for('settings.export_config') }}" class="btn btn-sm btn-outline-primary">Download Config JSON</a>
+          </div>
+          <form method="post" action="{{ url_for('settings.import_config') }}" enctype="multipart/form-data">
+            <div class="mb-2">
+              <input type="file" name="config_file" accept=".json" class="form-control form-control-sm">
+            </div>
+            <div class="mb-2">
+              <textarea name="config_json" rows="4" class="form-control form-control-sm" placeholder="Or paste exported configuration JSON..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-sm btn-secondary">Restore Configuration</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

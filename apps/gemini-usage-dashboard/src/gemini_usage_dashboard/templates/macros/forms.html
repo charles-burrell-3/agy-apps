@@ -1,0 +1,41 @@
+{# Reusable Bootstrap 5 form macros #}
+
+{% macro input_field(name, label, value="", type="text", placeholder="", required=False, step="", min_val="", max_val="", help_text="") %}
+<div class="mb-3">
+  <label for="field_{{ name }}" class="form-label small fw-semibold">{{ label }}</label>
+  <input
+    id="field_{{ name }}"
+    name="{{ name }}"
+    type="{{ type }}"
+    value="{{ value if value is not none else '' }}"
+    placeholder="{{ placeholder }}"
+    class="form-control form-control-sm"
+    {% if required %}required{% endif %}
+    {% if step %}step="{{ step }}"{% endif %}
+    {% if min_val != "" %}min="{{ min_val }}"{% endif %}
+    {% if max_val != "" %}max="{{ max_val }}"{% endif %}>
+  {% if help_text %}
+    <div class="form-text">{{ help_text }}</div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(name, label, options, selected="", submit_on_change=False) %}
+<div class="mb-3">
+  <label for="field_{{ name }}" class="form-label small fw-semibold">{{ label }}</label>
+  <select id="field_{{ name }}" name="{{ name }}" class="form-select form-select-sm" {% if submit_on_change %}onchange="this.form.submit()"{% endif %}>
+    {% for value, text in options %}
+      <option value="{{ value }}" {% if value|string == selected|string %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{% macro submit_bar(submit_label="Save Changes", cancel_url="") %}
+<div class="d-flex align-items-center gap-2">
+  <button type="submit" class="btn btn-primary btn-sm">{{ submit_label }}</button>
+  {% if cancel_url %}
+    <a href="{{ cancel_url }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+  {% endif %}
+</div>
+{% endmacro %}

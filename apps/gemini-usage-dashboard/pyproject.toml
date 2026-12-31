@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gemini-usage-dashboard"
+version = "0.1.0"
+description = "Local-first Flask web dashboard for tracking Gemini API usage, rate limits, spend, and Gemini Web App subscription quotas."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+authors = [
+    { name = "Charles Burrell", email = "deltafront@gmail.com" },
+]
+dependencies = [
+    "Flask>=3.1.0",
+    "Flask-SQLAlchemy>=3.1.1",
+    "SQLAlchemy>=2.0.36",
+    "cb3-common",
+]
+
+[tool.uv.sources]
+cb3-common = { workspace = true }
+
+[project.scripts]
+gemini-usage-dashboard = "gemini_usage_dashboard.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gemini_usage_dashboard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=src --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+source = ["src/gemini_usage_dashboard"]
+omit = ["src/gemini_usage_dashboard/__main__.py", "src/gemini_usage_dashboard/cli.py"]

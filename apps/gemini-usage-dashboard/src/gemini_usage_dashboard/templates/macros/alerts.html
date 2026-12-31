@@ -1,0 +1,21 @@
+{# Reusable alert and threshold banner macros #}
+
+{% macro flash_messages() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category if category in ['success', 'info', 'warning', 'danger', 'primary', 'secondary'] else 'info' }} alert-dismissible fade show py-2 small" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+
+{% macro threshold_banner(level, message) %}
+  <div class="alert alert-{{ 'danger' if level == 'critical' else 'warning' }} py-2 px-3 mb-2 small d-flex align-items-center justify-content-between gap-2" role="alert">
+    <span><strong>{{ level|upper }}:</strong> {{ message }}</span>
+    <a href="{{ url_for('settings.index') }}" class="alert-link text-nowrap">Configure</a>
+  </div>
+{% endmacro %}

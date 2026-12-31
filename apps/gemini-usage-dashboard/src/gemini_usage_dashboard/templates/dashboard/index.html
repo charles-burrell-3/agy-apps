@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% from "macros/cards.html" import kpi_card, quota_tracker_card %}
+{% from "macros/tables.html" import responsive_table %}
+
+{% block title %}Overview — {{ app_info.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Overview</h1>
+    <p class="small text-body-secondary mb-0">Unified Gemini API spend, rate-limit pressure, and Web App subscription allowance.</p>
+  </div>
+  <form method="get" action="{{ url_for('dashboard.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+    <select name="range" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Time range">
+      {% for key, label in [('24h', 'Last 24h'), ('7d', 'Last 7d'), ('30d', 'Last 30d'), ('all', 'All time')] %}
+        <option value="{{ key }}" {% if summary.filters.range == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="project" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Project tag">
+      <option value="all" {% if summary.filters.project == 'all' %}selected{% endif %}>All projects</option>
+      {% for proj in projects %}
+        <option value="{{ proj }}" {% if summary.filters.project == proj %}selected{% endif %}>{{ proj }}</option>
+      {% endfor %}
+    </select>
+    <select name="source" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Event source">
+      <option value="all" {% if summary.filters.source == 'all' %}selected{% endif %}>All sources</option>
+      {% for src in ['sdk', 'proxy', 'manual', 'import', 'gcp'] %}
+        <option value="{{ src }}" {% if summary.filters.source == src %}selected{% endif %}>{{ src }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% set budget_badge = ("%.0f%% of budget"|format(summary.kpis.budget_pct)) if summary.kpis.budget_pct is not none else "No cap" %}
+    {{ kpi_card(
+      "API Spend MTD",
+      "$%.2f"|format(summary.kpis.api_spend_mtd_usd),
+      "Total Gemini MTD (incl. $%.2f plan): $%.2f"|format(summary.kpis.subscription_monthly_fee_usd, summary.kpis.total_gemini_spend_mtd_usd),
+      budget_badge,
+      summary.kpis.budget_level
+    ) }}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {{ kpi_card(
+      "API Tokens (" ~ summary.filters.range ~ ")",
+      "{:,}".format(summary.kpis.total_tokens),
+      "In: {:,} · Out+Think: {:,} · Cached: {:,}".format(summary.kpis.prompt_tokens, summary.kpis.output_thinking_tokens, summary.kpis.cached_tokens),
+      "{:,} reqs".format(summary.kpis.total_requests),
+      "normal"
+    ) }}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {{ kpi_card(
+      "API Rate-Limit Pressure",
+      "%.1f%%"|format(summary.kpis.peak_pressure_pct),
+      summary.kpis.peak_dimension ~ " · 429s today: " ~ summary.kpis.rate_limited_today,
+      summary.kpis.rate_limit_alert_level|capitalize,
+      summary.kpis.rate_limit_alert_level
+    ) }}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% if summary.primary_5h_quota %}
+      {% set weekly_txt = ("Weekly: %.0f%%"|format(summary.primary_weekly_quota.pct)) if summary.primary_weekly_quota else "" %}
+      {{ kpi_card(
+        "Web App Allowance (5h)",
+        "%.0f%%"|format(summary.primary_5h_quota.pct),
+        app_settings.subscription_plan_name ~ (" · " ~ weekly_txt if weekly_txt else ""),
+        summary.primary_5h_quota.alert_level|capitalize,
+        summary.primary_5h_quota.alert_level
+      ) }}
+    {% else %}
+      {{ kpi_card("Web App Allowance", "N/A", "Enable a tracker in Settings", "Idle", "normal") }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-8">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <span class="fw-semibold small">API Activity Over Time</span>
+        <select id="chartMetricSelect" class="form-select form-select-sm" style="width: auto;" aria-label="Chart metric">
+          <option value="spend_usd">Spend ($ USD)</option>
+          <option value="tokens">Tokens</option>
+          <option value="requests">Requests</option>
+        </select>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="usageTimeSeriesChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <span class="fw-semibold small">Spend Breakdown</span>
+        <select id="breakdownModeSelect" class="form-select form-select-sm" style="width: auto;" aria-label="Breakdown dimension">
+          <option value="by_model">By Model</option>
+          <option value="by_project">By Project</option>
+        </select>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="usageBreakdownChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Inline Web App Quick-Log + Recent 5 API Events -->
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    {% if summary.primary_5h_quota %}
+      {{ quota_tracker_card(summary.primary_5h_quota, compact=True) }}
+    {% else %}
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <h6 class="card-title">Web App Quick-Log</h6>
+          <p class="small text-body-secondary mb-0">No active Web App trackers configured. Enable one in <a href="{{ url_for('settings.index', tab='subscriptions') }}">Settings</a>.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  <div class="col-12 col-lg-7">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small">Recent API Events</span>
+        <a href="{{ url_for('api_usage.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        {% call responsive_table(['Time (UTC)', 'Model', 'Project', 'Tokens', 'Cost', 'Status']) %}
+          {% if summary.recent_events %}
+            {% for ev in summary.recent_events %}
+              <tr class="small">
+                <td class="text-nowrap">{{ ev.timestamp_utc[:19]|replace('T', ' ') }}</td>
+                <td>
+                  <code>{{ ev.model }}</code>
+                  {% if ev.pricing_unknown %}<span class="badge text-bg-warning ms-1">Unpriced</span>{% endif %}
+                </td>
+                <td>{{ ev.project_tag }}</td>
+                <td>{{ "{:,}".format(ev.total_tokens) }}</td>
+                <td>${{ "%.5f"|format(ev.estimated_cost_usd) }}</td>
+                <td>
+                  <span class="badge {% if ev.is_rate_limited %}text-bg-danger{% elif ev.http_status >= 400 %}text-bg-warning{% else %}text-bg-success{% endif %}">
+                    {{ ev.http_status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" class="text-center text-body-secondary py-4 small">
+                No API events logged yet. Send events to <code>POST /api/v1/usage/events</code> or log one manually on the <a href="{{ url_for('api_usage.index') }}">Gemini API</a> tab.
+              </td>
+            </tr>
+          {% endif %}
+        {% endcall %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="dashboardChartData" type="application/json">{{ summary.charts|tojson }}</script>
+{% endblock %}

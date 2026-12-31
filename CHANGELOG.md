@@ -6,6 +6,7 @@ Each workspace package is also versioned independently and maintains its own pac
 - **cb3-common (`common/`)**: [common/CHANGELOG.md](common/CHANGELOG.md)
 - **Local iTunes Tools (`apps/local-itunes-tools/`)**: [apps/local-itunes-tools/CHANGELOG.md](apps/local-itunes-tools/CHANGELOG.md)
 - **Music Video Generator (`apps/music-video-gen/`)**: [apps/music-video-gen/CHANGELOG.md](apps/music-video-gen/CHANGELOG.md)
+- **Gemini Usage & Limits Dashboard (`apps/gemini-usage-dashboard/`)**: [apps/gemini-usage-dashboard/CHANGELOG.md](apps/gemini-usage-dashboard/CHANGELOG.md)
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project and its packages adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -13,12 +14,14 @@ and this project and its packages adhere to [Semantic Versioning](https://semver
 ## [Unreleased]
 
 ### Changed
+- **[workspace]** Updated `.githooks/pre-commit` to re-exec under native `arm64` on Apple Silicon when invoked via an `x86_64` (Rosetta) `git` binary so universal2 Python matches `arm64` wheels installed by `uv`.
 - **[workspace]** Updated `.githooks/pre-push` to support per-app feature branch names matching `^(feature|fix|documentation|cleanup)/[a-z0-9._-]+(/[a-z0-9._-]+)?$` (e.g., `feature/{app}/{description}`).
 - **[common]** Updated shared CompanyB logo assets (`common/logo.png` and `common/CompanyBlogoFinal.jpg`) to the new CompanyB logo across all apps.
 - **[workspace]** Renamed top-level workspace directory and workspace project to `agy-cb3`.
 - **[workspace]** Refactored repository into a multi-app `uv` workspace under `apps/`, moving Local iTunes Tools into `apps/local-itunes-tools/` (originally `apps/grouping-playlists/`) with its own `README.md`, `CHANGELOG.md`, `pyproject.toml`, and `Makefile`, while keeping all apps runnable and testable from the repository root.
 
 ### Added
+- **[gemini-usage-dashboard]** Added new Phase 1 MVP Flask web dashboard in `apps/gemini-usage-dashboard/` (SQLAlchemy + SQLite, Bootstrap 5 responsive light/dark UI, Jinja2 macros, Chart.js, CompanyB branding) tracking Gemini API usage/rate limits/spend (`POST /api/v1/usage/events` + `/batch`) and Gemini Web App subscription quotas, plus background-task `run-gemini-usage-dashboard` (auto-opening the browser with `instance/dashboard.pid` + `instance/dashboard.log`) and `stop-gemini-usage-dashboard` targets in root `Makefile`.
 - **[common]** Added `changelog_path` / `changelog_url` support and `ChangelogDialog` so `AboutDialog` displays a clickable **Changelog** link.
 - **[common]** Added `version_name` / `version_display` to `AppMetadata` so `AboutDialog` displays the release version name alongside the semantic version across workspace apps (`local-itunes-tools`: `0.2.0 (Baby Mammoth)`, `music-video-gen`: `0.2.0 (Baile Átha Cliath)`).
 - **[workspace]** Added `.githooks/pre-commit` git hook running `ruff` lint/format checks and `pytest` unit tests (>= 80% coverage per package) across `common` and all `apps/*`.
