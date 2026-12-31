@@ -8,6 +8,8 @@ and this application is versioned independently following [Semantic Versioning](
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-30 (The Patriarch)
+
 ### Added
 - Initial Phase 1 MVP of **Gemini Usage & Limits Dashboard** (`apps/gemini-usage-dashboard/`), built with Flask, Flask-SQLAlchemy (SQLite), Bootstrap 5 (light/dark themes, responsive desktop & mobile layout), reusable Jinja2 macros, and Chart.js.
 - SQLAlchemy data model covering `api_usage_events`, `api_model_configs`, `subscription_quotas`, `subscription_usage_logs`, `subscription_window_history`, `app_settings`, and `alert_dispatch_log`, with idempotent first-boot seeding from `seed_data.json`.
